@@ -19,12 +19,24 @@ export function toUserFriendlyAuthError(message: string | null | undefined): str
   if (!message || isSilentTelegramError(message)) return null;
 
   const lower = message.toLowerCase();
-  if (lower.includes('id_token') || lower.includes('invalid telegram')) {
-    // Transient / race after closing popup — don't scare the user
+  if (lower.includes('popup_closed') || lower.includes('user_cancelled')) {
     return null;
+  }
+  if (
+    message.includes('BotFather') ||
+    message.includes('RS256') ||
+    message.includes('Audience') ||
+    message.includes('TELEGRAM_CLIENT') ||
+    message.includes('алгоритм') ||
+    message.includes('токен')
+  ) {
+    return message;
   }
   if (lower.includes('network') || lower.includes('unreachable')) {
     return 'Сервер временно недоступен. Попробуйте ещё раз.';
   }
-  return 'Не удалось войти. Нажмите кнопку ещё раз.';
+  if (lower.includes('id_token') || lower.includes('invalid telegram')) {
+    return null;
+  }
+  return message.length > 40 ? message : 'Не удалось войти. Нажмите кнопку ещё раз.';
 }

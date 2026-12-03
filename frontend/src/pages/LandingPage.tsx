@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import * as api from '../api/endpoints';
@@ -34,8 +34,11 @@ export function LandingPage() {
     setError(friendly || '');
   }, []);
 
+  const oidcBusyRef = useRef(false);
   const onOidcSuccess = useCallback(
     async (idToken: string) => {
+      if (oidcBusyRef.current) return;
+      oidcBusyRef.current = true;
       setLoading(true);
       setError('');
       try {
@@ -45,6 +48,7 @@ export function LandingPage() {
         showError(e instanceof Error ? e.message : '');
       } finally {
         setLoading(false);
+        oidcBusyRef.current = false;
       }
     },
     [loginWithToken, showError],

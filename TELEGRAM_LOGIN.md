@@ -12,13 +12,16 @@
 
 Бэкенд проверяет `id_token` через JWKS: `https://oauth.telegram.org/.well-known/jwks.json`.
 
-## Настройка в BotFather
+## Настройка в BotFather (обязательно)
 
 1. Создайте бота (`/newbot`), если ещё нет  
 2. Откройте **@BotFather mini app** → выберите бота → **Login Widget**  
-3. **Allowed URLs** добавьте:
+3. Нажмите **Switch to OpenID Connect Login** (без этого новая кнопка на сайте не работает).  
+4. **Allowed URLs** — добавьте **точный** адрес фронта, без слэша в конце, например:
    - `https://frontend-eight-eosin-65.vercel.app`
-4. Скопируйте **Client ID** (и при желании Client Secret)
+5. **Advanced → signing algorithm**: оставьте **RS256** (или ES256).  
+   Не используйте **EdDSA** / **ES256K** — в таких токенах нет поля `id`, сервер вернёт **401**.  
+6. Скопируйте **Client ID** (это число, обычно совпадает с id бота в токене — `9209156418` у `groupAwardsbot`).
 
 ## Env на Render
 
