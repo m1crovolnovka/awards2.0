@@ -40,8 +40,8 @@ public class PublicController {
         map.put("telegramBotUsername", botUsername);
         map.put("telegramBotId", telegramAuthValidator.getBotId());
         map.put("telegramClientId", clientId);
-        map.put("telegramAuthMode", oidc ? "oidc" : "lite");
-        map.put("liteAuthEnabled", telegramAuthValidator.isLiteAllowed());
+        map.put("telegramAuthMode", oidc ? "oidc" : "unconfigured");
+        map.put("liteAuthEnabled", false);
         map.put("votingOpen", status.votingOpen());
         map.put("announcementAt", status.announcementAt() != null ? status.announcementAt().toString() : "");
         return map;

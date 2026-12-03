@@ -55,7 +55,9 @@ public class AuthService {
      */
     @Transactional
     public AuthResponse loginTelegramLite(TelegramLiteRequest request) {
-        // Always available for the website button — no Telegram app required
+        if (!telegramAuthValidator.isLiteAllowed()) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Username login is disabled");
+        }
         String username = normalizeUsername(request.username());
         if (username.length() < 2) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Invalid Telegram username");

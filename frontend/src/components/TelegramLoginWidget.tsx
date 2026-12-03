@@ -81,7 +81,7 @@ export function TelegramLoginWidget({
     script.onload = () => {
       try {
         window.Telegram?.Login?.init?.(
-          { client_id: clientId, scope: ['profile', 'write'], lang: 'ru' },
+          { client_id: clientId, scope: ['openid', 'profile'], lang: 'ru' },
           handleAuth,
         );
       } catch {
@@ -96,7 +96,7 @@ export function TelegramLoginWidget({
       successRef.current = false;
       if (window.Telegram?.Login?.auth) {
         window.Telegram.Login.auth(
-          { client_id: clientId, scope: ['profile', 'write'], lang: 'ru' },
+          { client_id: clientId, scope: ['openid', 'profile'], lang: 'ru' },
           handleAuth,
         );
       } else if (window.Telegram?.Login?.open) {

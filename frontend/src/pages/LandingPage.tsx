@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import * as api from '../api/endpoints';
 import { NetworkError } from '../api/client';
 import { TelegramLoginWidget } from '../components/TelegramLoginWidget';
@@ -16,9 +16,6 @@ export function LandingPage() {
   const [config, setConfig] = useState<PublicConfig | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const [altOpen, setAltOpen] = useState(false);
-  const [username, setUsername] = useState('');
-  const [displayName, setDisplayName] = useState('');
 
   useEffect(() => {
     if (online === false) return;
@@ -45,7 +42,6 @@ export function LandingPage() {
         const res = await api.loginTelegramOidc(idToken);
         loginWithToken(res);
       } catch (e) {
-        // Don't flash technical JWT errors — often a race after closing popup
         showError(e instanceof Error ? e.message : '');
       } finally {
         setLoading(false);
@@ -71,22 +67,7 @@ export function LandingPage() {
   if (user?.role === 'USER') return <Navigate to="/vote" replace />;
 
   const clientId = config?.telegramClientId ?? 0;
-  const oidcReady = config?.telegramAuthMode === 'oidc' && clientId > 0;
-
-  const onAltSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    setError('');
-    try {
-      const res = await api.loginTelegramLite(username, displayName || username);
-      loginWithToken(res);
-      setAltOpen(false);
-    } catch (err) {
-      showError(err instanceof Error ? err.message : 'Не удалось войти');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const oidcReady = (config?.telegramAuthMode === 'oidc' || clientId > 0) && clientId > 0;
 
   return (
     <div className="landing">
@@ -130,7 +111,7 @@ export function LandingPage() {
             Войдите через Telegram и отдайте голос в номинациях.
           </motion.p>
 
-          {error && !altOpen && <div className="error-banner">{error}</div>}
+          {error && <div className="error-banner">{error}</div>}
           {loading && !error && (
             <div className="success-banner auth-progress" aria-live="polite">
               Входим…
@@ -145,98 +126,17 @@ export function LandingPage() {
                   onSuccess={(token) => void onOidcSuccess(token)}
                   onError={showError}
                 />
-                <button
-                  type="button"
-                  className="btn btn-ghost tg-alt-btn"
-                  onClick={() => {
-                    setError('');
-                    setAltOpen(true);
-                  }}
-                >
-                  Войти по @username
-                </button>
               </div>
             ) : (
               <div className="tg-widget-wrap">
-                <button
-                  type="button"
-                  className="tg-login-btn"
-                  onClick={() => {
-                    setError('');
-                    setAltOpen(true);
-                  }}
-                >
-                  <TelegramIcon />
-                  Войти через Telegram
-                </button>
+                <p className="lead" style={{ marginTop: 0 }}>
+                  Вход временно недоступен: на сервере не задан Telegram Login (Client ID из BotFather).
+                </p>
               </div>
             )}
           </div>
         </div>
       </section>
-
-      <AnimatePresence>
-        {altOpen && (
-          <motion.div
-            className="modal-backdrop"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            onClick={() => setAltOpen(false)}
-          >
-            <motion.form
-              className="modal-panel"
-              initial={{ y: 40, opacity: 0, scale: 0.96 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: 24, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              onSubmit={(e) => void onAltSubmit(e)}
-            >
-              <h2>Вход по @username</h2>
-              <p>Укажите Telegram username для входа на сайт.</p>
-              {error && <div className="error-banner">{error}</div>}
-              <div className="field">
-                <label>@username</label>
-                <input
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="@nickname"
-                  required
-                  minLength={2}
-                  autoFocus
-                />
-              </div>
-              <div className="field">
-                <label>Имя (необязательно)</label>
-                <input
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  placeholder="Как показывать"
-                />
-              </div>
-              <div className="actions">
-                <button className="btn btn-primary" type="submit" disabled={loading}>
-                  {loading ? 'Вход…' : 'Войти'}
-                </button>
-                <button className="btn btn-ghost" type="button" onClick={() => setAltOpen(false)}>
-                  Отмена
-                </button>
-              </div>
-            </motion.form>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
-  );
-}
-
-function TelegramIcon() {
-  return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden>
-      <path
-        d="M21.5 3.5 2.8 10.7c-1.3.5-1.3 1.2-.2 1.5l4.7 1.5 1.8 5.5c.2.7.4.9 1 .9.6 0 .8-.3 1.1-.6l2.7-2.6 5.6 4.1c1 .6 1.8.3 2.1-.9l3.7-17.5c.4-1.5-.5-2.2-1.8-1.7Z"
-        fill="currentColor"
-      />
-    </svg>
   );
 }

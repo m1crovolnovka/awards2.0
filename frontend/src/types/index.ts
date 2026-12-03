@@ -64,7 +64,7 @@ export interface PublicConfig {
   telegramBotUsername: string;
   telegramBotId: number;
   telegramClientId: number;
-  telegramAuthMode: 'oidc' | 'widget' | 'lite';
+  telegramAuthMode: 'oidc' | 'widget' | 'lite' | 'unconfigured';
   liteAuthEnabled: boolean;
   votingOpen: boolean;
   announcementAt: string;

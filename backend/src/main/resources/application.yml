@@ -30,7 +30,7 @@ app:
     # New Telegram Login (OIDC) — Client ID from BotFather → Login Widget
     client-id: ${TELEGRAM_CLIENT_ID:}
     auth-max-age-seconds: 86400
-    lite-auth: ${TELEGRAM_LITE_AUTH:true}
+    lite-auth: ${TELEGRAM_LITE_AUTH:false}
   admin:
     default-username: admin
     default-password: admin

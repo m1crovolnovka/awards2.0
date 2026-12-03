@@ -29,7 +29,8 @@ TELEGRAM_BOT_USERNAME=<username бота без @>
 CORS_ORIGINS=https://frontend-eight-eosin-65.vercel.app
 ```
 
-Если `TELEGRAM_CLIENT_ID` не задан, бэкенд попробует взять id из `TELEGRAM_BOT_TOKEN` (часть до `:`).
+**Обязательно** задайте `TELEGRAM_CLIENT_ID` — это Client ID из BotFather → Login Widget.  
+Он **часто не совпадает** с числом в начале `TELEGRAM_BOT_TOKEN`; без правильного Client ID будет **401** при входе.
 
 ## После настройки
 

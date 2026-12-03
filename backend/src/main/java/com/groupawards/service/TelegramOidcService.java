@@ -43,8 +43,9 @@ public class TelegramOidcService {
         this.telegramAuthValidator = telegramAuthValidator;
 
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withJwkSetUri(JWKS).build();
+        JwtTimestampValidator timestamps = new JwtTimestampValidator(Duration.ofMinutes(5));
         OAuth2TokenValidator<Jwt> validator = new DelegatingOAuth2TokenValidator<>(
-                new JwtTimestampValidator(Duration.ofMinutes(2)),
+                timestamps,
                 new JwtIssuerValidator(ISSUER)
         );
         decoder.setJwtValidator(validator);
@@ -52,18 +53,31 @@ public class TelegramOidcService {
     }
 
     public boolean isConfigured() {
-        return getEffectiveClientId() > 0;
+        return !getAcceptedAudienceStrings().isEmpty();
     }
 
     public long getEffectiveClientId() {
-        if (!clientId.isBlank()) {
+        Set<String> audiences = getAcceptedAudienceStrings();
+        for (String aud : audiences) {
             try {
-                return Long.parseLong(clientId);
+                return Long.parseLong(aud);
             } catch (NumberFormatException ignored) {
-                return 0L;
+                /* try next */
             }
         }
-        return telegramAuthValidator.getBotId();
+        return 0L;
+    }
+
+    private Set<String> getAcceptedAudienceStrings() {
+        Set<String> accepted = new LinkedHashSet<>();
+        if (!clientId.isBlank()) {
+            accepted.add(clientId);
+        }
+        long botId = telegramAuthValidator.getBotId();
+        if (botId > 0) {
+            accepted.add(String.valueOf(botId));
+        }
+        return accepted;
     }
 
     public VerifiedTelegramUser verifyIdToken(String idToken) {
@@ -71,33 +85,33 @@ public class TelegramOidcService {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Missing id_token");
         }
 
-        Set<Long> acceptedAudiences = new LinkedHashSet<>();
-        long configured = getEffectiveClientId();
-        if (configured > 0) {
-            acceptedAudiences.add(configured);
-        }
-        long botId = telegramAuthValidator.getBotId();
-        if (botId > 0) {
-            acceptedAudiences.add(botId);
-        }
+        Set<String> acceptedAudiences = getAcceptedAudienceStrings();
         if (acceptedAudiences.isEmpty()) {
-            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "TELEGRAM_CLIENT_ID is not configured");
+            throw new ApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Set TELEGRAM_CLIENT_ID (Login Widget Client ID from BotFather)"
+            );
         }
 
         try {
             Jwt jwt = jwtDecoder.decode(idToken);
 
             if (!audienceMatches(jwt, acceptedAudiences)) {
-                log.warn("Telegram aud mismatch. tokenAud={}, accepted={}", jwt.getAudience(), acceptedAudiences);
-                throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid token audience");
+                log.warn(
+                        "Telegram OIDC: audience mismatch. tokenAud={}, expected TELEGRAM_CLIENT_ID={} (BotFather Login Widget, not bot username)",
+                        jwt.getAudience(),
+                        clientId.isBlank() ? "(not set, using bot token id only)" : clientId
+                );
+                throw new ApiException(
+                        HttpStatus.UNAUTHORIZED,
+                        "Неверный Client ID на сервере. Укажите TELEGRAM_CLIENT_ID из BotFather → Login Widget."
+                );
             }
 
             Long telegramId = asLong(jwt.getClaim("id"));
             if (telegramId == null) {
-                telegramId = asLong(jwt.getClaim("sub"));
-            }
-            if (telegramId == null) {
-                throw new ApiException(HttpStatus.UNAUTHORIZED, "Token has no user id");
+                log.warn("Telegram OIDC: token has no profile id claim — request openid+profile scopes");
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "В токене нет id пользователя (нужен scope profile)");
             }
 
             String given = jwt.getClaimAsString("given_name");
@@ -112,22 +126,27 @@ public class TelegramOidcService {
             throw e;
         } catch (JwtException e) {
             log.warn("Telegram id_token verification failed: {}", e.getMessage());
-            throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid Telegram id_token");
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "Не удалось проверить Telegram-токен (истёк или подпись неверна)");
         }
     }
 
-    private static boolean audienceMatches(Jwt jwt, Set<Long> accepted) {
+    private static boolean audienceMatches(Jwt jwt, Set<String> accepted) {
         List<String> audiences = jwt.getAudience();
         if (audiences != null) {
             for (String aud : audiences) {
-                Long value = asLong(aud);
-                if (value != null && accepted.contains(value)) {
+                if (aud != null && accepted.contains(aud.trim())) {
                     return true;
                 }
             }
         }
-        Long claimAud = asLong(jwt.getClaim("aud"));
-        return claimAud != null && accepted.contains(claimAud);
+        Object audClaim = jwt.getClaim("aud");
+        if (audClaim != null) {
+            String asString = String.valueOf(audClaim).trim();
+            if (accepted.contains(asString)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static Long asLong(Object value) {
@@ -142,7 +161,6 @@ public class TelegramOidcService {
             if (s.isEmpty()) {
                 return null;
             }
-            // aud sometimes comes as JSON array string — take first number-like token
             if (s.startsWith("[")) {
                 s = s.replaceAll("[^0-9]", " ").trim().split("\\s+")[0];
             }

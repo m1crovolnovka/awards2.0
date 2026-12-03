@@ -48,9 +48,8 @@ public class TelegramAuthValidator {
         }
     }
 
-    /** Legacy flag (kept for /api/public/config). Web @username login is always allowed. */
     public boolean isLiteAllowed() {
-        return true;
+        return liteAuthEnabled;
     }
 
     public boolean isValid(TelegramAuthRequest request) {
