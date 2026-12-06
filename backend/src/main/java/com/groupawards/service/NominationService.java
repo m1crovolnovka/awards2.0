@@ -238,6 +238,7 @@ public class NominationService {
         try {
             nomination.setImageData(image.getBytes());
             nomination.setImageContentType(image.getContentType() != null ? image.getContentType() : "image/jpeg");
+            nomination.setHasImage(true);
         } catch (IOException e) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Failed to read image");
         }
@@ -249,7 +250,7 @@ public class NominationService {
                 .map(nom -> new NomineeBrief(
                         nom.getId(),
                         nom.getName(),
-                        nom.getImageData() != null ? "/api/media/nominees/" + nom.getId() + "/image" : null
+                        nom.isHasImage() ? "/api/media/nominees/" + nom.getId() + "/image" : null
                 ))
                 .toList();
 
@@ -263,7 +264,7 @@ public class NominationService {
                 n.getId(),
                 n.getTitle(),
                 n.getDescription(),
-                n.getImageData() != null ? "/api/media/nominations/" + n.getId() + "/image" : null,
+                n.isHasImage() ? "/api/media/nominations/" + n.getId() + "/image" : null,
                 n.getCreatedAt(),
                 nominees,
                 myVoteNomineeId,

@@ -88,3 +88,18 @@ export const resolveTie = (nominationId: number, nomineeId: number) =>
 export const downloadWinnersReport = () => downloadBlob('/api/admin/reports/winners', 'winners.pdf');
 export const downloadDetailedReport = () =>
   downloadBlob('/api/admin/reports/detailed', 'votes-detailed.pdf');
+
+export interface AdminUserView {
+  id: number;
+  telegramId: number | null;
+  username: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  photoUrl: string | null;
+  role: string;
+  votesCast: number;
+  nominationsTotal: number;
+}
+
+export const adminUsers = () => api<AdminUserView[]>('/api/admin/users');
+export const deleteUser = (id: number) => api<void>(`/api/admin/users/${id}`, { method: 'DELETE' });

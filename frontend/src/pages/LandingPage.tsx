@@ -5,6 +5,7 @@ import * as api from '../api/endpoints';
 import { NetworkError } from '../api/client';
 import { TelegramLoginWidget } from '../components/TelegramLoginWidget';
 import { CheckeredStrip, FloatingOrbs } from '../components/f1/CheckeredStrip';
+import { EasterEggs } from '../components/fx/EasterEggs';
 import { useAuth } from '../hooks/AuthContext';
 import { useBackendStatus } from '../hooks/BackendStatus';
 import { OfflinePage } from './ErrorPages';
@@ -77,12 +78,13 @@ export function LandingPage() {
   return (
     <div className="landing landing-welcome">
       <FloatingOrbs />
+      <EasterEggs />
       <header className="topbar mobile-topbar">
         <motion.div className="topbar-start" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
           <span className="f1-logo-mark">F1</span>
           <div className="brand">
             <span className="brand-mark">Премия группы</span>
-            <span className="brand-sub">Cartoon Racing Awards</span>
+            <span className="brand-sub">Season Finale</span>
           </div>
         </motion.div>
         <Link className="admin-link" to="/admin/login">

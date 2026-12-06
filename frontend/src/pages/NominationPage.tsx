@@ -110,8 +110,12 @@ export function NominationPage() {
             >
               <motion.div className="nomination-banner" layoutId={`nom-card-${item.id}`}>
                 <div className="nomination-banner-media">
-                  <motion.div layoutId={`nom-icon-${item.id}`}>
-                    <NominationThemeIcon index={iconIndex} className="theme-icon" />
+                  <motion.div layoutId={`nom-icon-${item.id}`} className="nomination-banner-art">
+                    {item.imageUrl ? (
+                      <AuthImage src={item.imageUrl} alt={item.title} />
+                    ) : (
+                      <NominationThemeIcon index={iconIndex} className="theme-icon" />
+                    )}
                   </motion.div>
                 </div>
                 <div className="nomination-banner-body">

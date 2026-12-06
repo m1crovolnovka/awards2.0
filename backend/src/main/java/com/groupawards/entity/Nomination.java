@@ -35,6 +35,11 @@ public class Nomination {
 
     private String imageContentType;
 
+    /** Avoid touching lazy BYTEA when building API cards. */
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean hasImage = false;
+
     /** Explicit winner when admin resolves a tie (or confirms sole winner). */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "winner_nominee_id")

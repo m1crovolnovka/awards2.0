@@ -1,6 +1,8 @@
 package com.groupawards.controller;
 
+import com.groupawards.dto.AdminUserDtos.AdminUserView;
 import com.groupawards.dto.NominationDtos.*;
+import com.groupawards.service.AdminUserService;
 import com.groupawards.service.NominationService;
 import com.groupawards.service.NomineeService;
 import com.groupawards.service.ReportService;
@@ -26,6 +28,17 @@ public class AdminController {
     private final NomineeService nomineeService;
     private final SettingsService settingsService;
     private final ReportService reportService;
+    private final AdminUserService adminUserService;
+
+    @GetMapping("/users")
+    public List<AdminUserView> users() {
+        return adminUserService.listVoters();
+    }
+
+    @DeleteMapping("/users/{id}")
+    public void deleteUser(@PathVariable Long id) {
+        adminUserService.deleteUser(id);
+    }
 
     @GetMapping("/voting-status")
     public VotingStatus votingStatus() {

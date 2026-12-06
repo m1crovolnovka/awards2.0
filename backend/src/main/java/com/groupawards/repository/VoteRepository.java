@@ -26,4 +26,10 @@ public interface VoteRepository extends JpaRepository<Vote, Long> {
     boolean existsByNominationIdAndNomineeId(Long nominationId, Long nomineeId);
 
     void deleteByNominationId(Long nominationId);
+
+    void deleteByUserId(Long userId);
+
+    void deleteByNomineeId(Long nomineeId);
+
+    long countByUserId(Long userId);
 }

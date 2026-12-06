@@ -60,6 +60,18 @@ export interface NominationStats {
   breakdown: NomineeVoteCount[];
 }
 
+export interface AdminUserView {
+  id: number;
+  telegramId: number | null;
+  username: string | null;
+  firstName: string | null;
+  lastName: string | null;
+  photoUrl: string | null;
+  role: string;
+  votesCast: number;
+  nominationsTotal: number;
+}
+
 export interface PublicConfig {
   telegramBotUsername: string;
   telegramBotId: number;

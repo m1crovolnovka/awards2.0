@@ -1243,3 +1243,97 @@ button.tg-auth-button {
     margin: 0 auto;
   }
 }
+
+.nom-thumb-wrap {
+  overflow: hidden;
+  padding: 0;
+}
+
+.nom-thumb-img,
+.nom-thumb-wrap img,
+.nom-thumb-wrap .auth-image-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nomination-banner-media {
+  height: 160px;
+}
+
+.nomination-banner-art {
+  width: 100%;
+  height: 100%;
+}
+
+.nomination-banner-art img,
+.nomination-banner-art .auth-image-fallback {
+  width: 100%;
+  height: 160px;
+  object-fit: cover;
+}
+
+.nominee-pick-list {
+  max-height: 280px;
+}
+
+.nominee-pick-row {
+  display: flex !important;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.4rem 0.35rem;
+  border-radius: 12px;
+}
+
+.nominee-pick-row.picked {
+  background: rgba(255, 48, 79, 0.12);
+}
+
+.nominee-pick-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  border: 1px solid var(--line);
+}
+
+.nominee-pick-avatar img,
+.nominee-pick-avatar .auth-image-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.nominee-pick-name {
+  font-weight: 600;
+}
+
+.user-row {
+  grid-template-columns: 48px 1fr auto;
+}
+
+.user-tg-photo {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.easter-eggs {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.easter-egg {
+  position: absolute;
+  font-size: clamp(0.7rem, 2.4vw, 0.9rem);
+  font-weight: 700;
+  color: rgba(185, 196, 232, 0.14);
+  white-space: nowrap;
+  user-select: none;
+  letter-spacing: 0.02em;
+}

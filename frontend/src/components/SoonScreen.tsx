@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { CheckeredStrip } from './f1/CheckeredStrip';
+import { EasterEggs } from './fx/EasterEggs';
 import { MobileTopBar } from './MobileTopBar';
 
 function formatParts(target: Date) {
@@ -31,6 +32,7 @@ export function SoonScreen({
 
   return (
     <div className="app-shell mobile-app soon-layout">
+      <EasterEggs />
       <MobileTopBar
         subtitle="Финиш"
         right={

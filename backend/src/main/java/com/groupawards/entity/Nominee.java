@@ -34,6 +34,10 @@ public class Nominee {
 
     private String imageContentType;
 
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean hasImage = false;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 

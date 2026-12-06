@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import * as api from '../api/endpoints';
+import type { AdminUserView } from '../api/endpoints';
 import { AuthImage } from '../components/AuthImage';
+import { Modal } from '../components/ui/Modal';
 import { useAuth } from '../hooks/AuthContext';
 import type { NominationCard, NominationStats, NomineeAdminView, VotingStatus } from '../types';
 
-type Tab = 'stats' | 'nominations' | 'nominees' | 'reports' | 'account';
+type Tab = 'stats' | 'nominations' | 'nominees' | 'users' | 'reports' | 'account';
 
 export function AdminDashboard() {
   const { logout, loginWithToken, user } = useAuth();
@@ -13,9 +15,11 @@ export function AdminDashboard() {
   const [stats, setStats] = useState<NominationStats[]>([]);
   const [nominations, setNominations] = useState<NominationCard[]>([]);
   const [nominees, setNominees] = useState<NomineeAdminView[]>([]);
+  const [users, setUsers] = useState<AdminUserView[]>([]);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [openTie, setOpenTie] = useState<number | null>(null);
+  const [reportModalOpen, setReportModalOpen] = useState(false);
   const [announcementLocal, setAnnouncementLocal] = useState('');
 
   const [nomineeForm, setNomineeForm] = useState({ name: '', reportName: '', image: null as File | null });
@@ -36,20 +40,25 @@ export function AdminDashboard() {
   const refresh = useCallback(async () => {
     setError('');
     try {
-      const [st, stStats, noms, nomsList] = await Promise.all([
+      const [st, stStats, noms, nomsList, voters] = await Promise.all([
         api.adminVotingStatus(),
         api.adminStats(),
         api.adminNominees(),
         api.adminNominations(),
+        api.adminUsers(),
       ]);
       setStatus(st);
       setStats(stStats);
       setNominees(noms);
       setNominations(nomsList);
+      setUsers(voters);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Ошибка загрузки');
     }
   }, []);
+
+  const unresolvedTies = useMemo(() => stats.filter((s) => s.hasTie), [stats]);
+  const hasUnresolvedTies = unresolvedTies.length > 0;
 
   useEffect(() => {
     void refresh();
@@ -149,6 +158,7 @@ export function AdminDashboard() {
                 ['stats', 'Главная'],
                 ['nominations', 'Номинации'],
                 ['nominees', 'Номинанты'],
+                ['users', 'Пользователи'],
                 ['reports', 'Отчёты'],
                 ['account', 'Настройки'],
               ] as const
@@ -372,11 +382,11 @@ export function AdminDashboard() {
                   </div>
                   <div className="field">
                     <label>Номинанты</label>
-                    <div className="checkbox-list">
+                    <div className="checkbox-list nominee-pick-list">
                       {nominees.map((n) => {
                         const checked = nominationForm.nomineeIds.includes(n.id);
                         return (
-                          <label key={n.id}>
+                          <label key={n.id} className={`nominee-pick-row ${checked ? 'picked' : ''}`}>
                             <input
                               type="checkbox"
                               checked={checked}
@@ -389,7 +399,10 @@ export function AdminDashboard() {
                                 }));
                               }}
                             />
-                            {n.name}
+                            <span className="nominee-pick-avatar">
+                              <AuthImage src={n.imageUrl} alt={n.name} />
+                            </span>
+                            <span className="nominee-pick-name">{n.name}</span>
                           </label>
                         );
                       })}
@@ -433,25 +446,81 @@ export function AdminDashboard() {
               </div>
             )}
 
+            {tab === 'users' && (
+              <div>
+                <div className="panel" style={{ marginBottom: '1rem' }}>
+                  <h2 className="section-title" style={{ fontSize: '1.35rem' }}>
+                    Управление пользователями
+                  </h2>
+                  <p className="lead" style={{ marginTop: 0 }}>
+                    Голоса пользователя: сколько номинаций закрыто из общего числа. Удаление убирает и все его голоса.
+                  </p>
+                </div>
+                <div className="table-list">
+                  {users.map((u) => (
+                    <div className="table-item user-row" key={u.id}>
+                      <div className="user-avatar-cell">
+                        {u.photoUrl ? (
+                          <img src={u.photoUrl} alt="" className="user-tg-photo" />
+                        ) : (
+                          <div className="auth-image-fallback user-tg-photo" />
+                        )}
+                      </div>
+                      <div>
+                        <strong>{u.firstName || u.username || `id ${u.id}`}</strong>
+                        <div style={{ color: 'var(--text-2)', fontSize: '0.85rem' }}>
+                          @{u.username || '—'} · голосов {u.votesCast} из {u.nominationsTotal}
+                        </div>
+                      </div>
+                      <button
+                        className="btn btn-danger"
+                        type="button"
+                        onClick={() => {
+                          if (!window.confirm('Удалить пользователя и все его голоса?')) return;
+                          void api
+                            .deleteUser(u.id)
+                            .then(refresh)
+                            .then(() => flash('Пользователь удалён'))
+                            .catch((err) => setError(err instanceof Error ? err.message : 'Ошибка'));
+                        }}
+                      >
+                        Удалить
+                      </button>
+                    </div>
+                  ))}
+                  {users.length === 0 && <div className="panel">Пока нет пользователей с ролью USER.</div>}
+                </div>
+              </div>
+            )}
+
             {tab === 'reports' && (
               <div className="panel">
-                <h2 style={{ fontFamily: 'var(--font-display)', textTransform: 'uppercase', marginTop: 0 }}>
+                <h2 className="section-title" style={{ fontSize: '1.35rem' }}>
                   PDF-отчёты
                 </h2>
                 <p className="lead">Доступны после завершения голосования.</p>
+                {hasUnresolvedTies && (
+                  <div className="error-banner">
+                    Есть номинации с ничьей ({unresolvedTies.length}). Перед отчётом победителей выберите победителя.
+                  </div>
+                )}
                 <div className="actions">
                   <button
                     className="btn btn-primary"
                     type="button"
                     disabled={!!status?.votingOpen}
-                    onClick={() =>
+                    onClick={() => {
+                      if (hasUnresolvedTies) {
+                        setReportModalOpen(true);
+                        return;
+                      }
                       void api
                         .downloadWinnersReport()
                         .then(() => flash('Скачан winners.pdf'))
-                        .catch((err) => setError(err instanceof Error ? err.message : 'Ошибка'))
-                    }
+                        .catch((err) => setError(err instanceof Error ? err.message : 'Ошибка'));
+                    }}
                   >
-                    Отчёт победителей
+                    Отчёт победителей{hasUnresolvedTies ? ' !' : ''}
                   </button>
                   <button
                     className="btn btn-ghost"
@@ -558,6 +627,84 @@ export function AdminDashboard() {
           </section>
         </div>
       </main>
+
+      <Modal
+        open={reportModalOpen}
+        onClose={() => setReportModalOpen(false)}
+        title="Ничья перед отчётом"
+        footer={
+          <>
+            <button
+              className="btn btn-primary"
+              type="button"
+              disabled={hasUnresolvedTies}
+              onClick={() => {
+                void api
+                  .downloadWinnersReport()
+                  .then(() => {
+                    setReportModalOpen(false);
+                    flash('Скачан winners.pdf');
+                  })
+                  .catch((err) => setError(err instanceof Error ? err.message : 'Ошибка'));
+              }}
+            >
+              Скачать отчёт
+            </button>
+            <button className="btn btn-ghost" type="button" onClick={() => setReportModalOpen(false)}>
+              Закрыть
+            </button>
+          </>
+        }
+      >
+        <p style={{ marginTop: 0 }}>
+          В номинациях одинаковый максимум голосов. Выберите победителя, затем скачайте отчёт.
+        </p>
+        {unresolvedTies.map((s) => (
+          <div key={s.nominationId} className="tie-panel">
+            <strong>{s.title}</strong>
+            <div style={{ color: 'var(--text-2)', margin: '0.35rem 0' }}>Всего голосов: {s.totalVotes}</div>
+            <div className="actions" style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+              {s.leaders.map((l) => {
+                const avatar = nominees.find((n) => n.id === l.nomineeId)?.imageUrl;
+                return (
+                  <button
+                    key={l.nomineeId}
+                    className="btn btn-ghost nominee-pick-row"
+                    type="button"
+                    style={{ justifyContent: 'flex-start' }}
+                    onClick={() =>
+                      void api
+                        .resolveTie(s.nominationId, l.nomineeId)
+                        .then(refresh)
+                        .then(() => flash(`Победитель: ${l.name}`))
+                        .catch((err) => setError(err instanceof Error ? err.message : 'Ошибка'))
+                    }
+                  >
+                    <span className="nominee-pick-avatar">
+                      <AuthImage src={avatar} alt={l.name} />
+                    </span>
+                    <span>
+                      {l.name} · {l.votes} голос.
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            {s.breakdown.length > 0 && (
+              <details style={{ marginTop: '0.75rem' }}>
+                <summary>Полная статистика</summary>
+                <ul style={{ margin: '0.5rem 0 0', paddingLeft: '1.1rem', color: 'var(--text-2)' }}>
+                  {s.breakdown.map((b) => (
+                    <li key={b.nomineeId}>
+                      {b.name}: {b.votes}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            )}
+          </div>
+        ))}
+      </Modal>
     </div>
   );
 }

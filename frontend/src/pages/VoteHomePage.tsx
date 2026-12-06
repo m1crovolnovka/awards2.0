@@ -2,9 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import * as api from '../api/endpoints';
+import { AuthImage } from '../components/AuthImage';
 import { MobileTopBar } from '../components/MobileTopBar';
 import { NominationThemeIcon } from '../components/f1/ThemeIcons';
 import { FloatingOrbs } from '../components/f1/CheckeredStrip';
+import { EasterEggs } from '../components/fx/EasterEggs';
 import { SpeedStripe } from '../components/fx/ConfettiBurst';
 import { useAuth } from '../hooks/AuthContext';
 import type { NominationCard, VotingStatus } from '../types';
@@ -40,10 +42,7 @@ export function VoteHomePage() {
     })();
   }, []);
 
-  const remaining = useMemo(
-    () => items.filter((n) => !n.myVoteNomineeId).length,
-    [items],
-  );
+  const remaining = useMemo(() => items.filter((n) => !n.myVoteNomineeId).length, [items]);
 
   if (status && !status.votingOpen) {
     return <SoonScreen announcementAt={status.announcementAt} onLogout={logout} />;
@@ -57,6 +56,7 @@ export function VoteHomePage() {
   return (
     <div className="app-shell mobile-app">
       <FloatingOrbs />
+      <EasterEggs />
       {openingId !== null && <SpeedStripe />}
       <MobileTopBar
         subtitle={user?.firstName || user?.username || 'Гонщик'}
@@ -95,8 +95,12 @@ export function VoteHomePage() {
               tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && openNomination(n.id)}
             >
-              <motion.div className="theme-icon-wrap" layoutId={`nom-icon-${n.id}`}>
-                <NominationThemeIcon index={i} />
+              <motion.div className="theme-icon-wrap nom-thumb-wrap" layoutId={`nom-icon-${n.id}`}>
+                {n.imageUrl ? (
+                  <AuthImage src={n.imageUrl} alt={n.title} className="nom-thumb-img" />
+                ) : (
+                  <NominationThemeIcon index={i} />
+                )}
               </motion.div>
               <div className="nom-mobile-body">
                 <h2>{n.title}</h2>
