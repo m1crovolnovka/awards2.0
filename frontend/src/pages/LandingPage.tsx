@@ -4,6 +4,8 @@ import { motion } from 'framer-motion';
 import * as api from '../api/endpoints';
 import { NetworkError } from '../api/client';
 import { TelegramLoginWidget } from '../components/TelegramLoginWidget';
+import { CheckeredStrip, FloatingOrbs } from '../components/f1/CheckeredStrip';
+import { F1CarArt } from '../components/f1/F1CarArt';
 import { useAuth } from '../hooks/AuthContext';
 import { useBackendStatus } from '../hooks/BackendStatus';
 import { OfflinePage } from './ErrorPages';
@@ -74,45 +76,63 @@ export function LandingPage() {
   const oidcReady = (config?.telegramAuthMode === 'oidc' || clientId > 0) && clientId > 0;
 
   return (
-    <div className="landing">
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark">GROUP AWARDS</span>
-          <span className="brand-sub">Season Finale</span>
-        </div>
-        <Link className="admin-link" to="/admin/login">
+    <div className="landing landing-welcome">
+      <FloatingOrbs />
+      <header className="topbar mobile-topbar landing-topbar">
+        <motion.div
+          className="topbar-start"
+          initial={{ opacity: 0, y: -8 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          <span className="f1-logo-mark">F1</span>
+          <div className="brand brand-compact">
+            <span className="brand-mark">Премия группы</span>
+          </div>
+        </motion.div>
+        <Link className="admin-link pill-link" to="/admin/login">
           Admin
         </Link>
       </header>
 
-      <section className="landing-hero">
-        <div className="swoosh" aria-hidden />
-        <div className="landing-content">
+      <section className="landing-hero welcome-hero">
+        <div className="welcome-art" aria-hidden>
+          <div className="welcome-track" />
+          <motion.div
+            className="welcome-car-wrap"
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2, duration: 0.8 }}
+          >
+            <F1CarArt className="welcome-car-svg" />
+          </motion.div>
+        </div>
+
+        <div className="landing-content welcome-content">
           <motion.p
             className="landing-kicker"
             initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
+            transition={{ delay: 0.1 }}
           >
-            Lights out and away we go
+            Lights out · Season Finale
           </motion.p>
           <motion.h1
-            className="hero-title"
-            initial={{ opacity: 0, x: -40 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.7, ease: [0.2, 0.8, 0.2, 1] }}
+            className="hero-title welcome-title"
+            initial={{ opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.65, ease: [0.2, 0.8, 0.2, 1] }}
           >
             Премия
             <br />
             <span>группы</span>
           </motion.h1>
           <motion.p
-            className="lead"
+            className="lead welcome-tagline"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.35 }}
           >
-            Войдите через Telegram и отдайте голос в номинациях.
+            Выбери лучших! Войдите через Telegram и проголосуйте в номинациях.
           </motion.p>
 
           {error && <div className="error-banner">{error}</div>}
@@ -122,25 +142,35 @@ export function LandingPage() {
             </div>
           )}
 
-          <div className="telegram-slot">
+          <motion.div
+            className="telegram-slot welcome-cta"
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.45 }}
+          >
             {oidcReady ? (
-              <div className="tg-widget-wrap">
+              <motion.div
+                className="tg-widget-wrap glass-panel"
+                whileHover={{ scale: 1.01 }}
+                whileTap={{ scale: 0.99 }}
+              >
                 <TelegramLoginWidget
                   clientId={clientId}
                   onSuccess={(token) => void onOidcSuccess(token)}
                   onError={showError}
                 />
-              </div>
+              </motion.div>
             ) : (
-              <div className="tg-widget-wrap">
-                <p className="lead" style={{ marginTop: 0 }}>
-                  Вход временно недоступен: на сервере не задан Telegram Login (Client ID из BotFather).
+              <div className="glass-panel tg-widget-wrap">
+                <p className="lead" style={{ margin: 0 }}>
+                  Вход временно недоступен: настройте Telegram Login на сервере.
                 </p>
               </div>
             )}
-          </div>
+          </motion.div>
         </div>
       </section>
+      <CheckeredStrip />
     </div>
   );
 }

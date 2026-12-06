@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import * as api from '../api/endpoints';
 import { AuthImage } from '../components/AuthImage';
+import { MobileTopBar } from '../components/MobileTopBar';
+import { VoteSuccessOverlay } from '../components/VoteSuccessOverlay';
 import { SoonScreen } from '../components/SoonScreen';
 import { useAuth } from '../hooks/AuthContext';
 import type { NominationCard, VotingStatus } from '../types';
@@ -16,7 +18,7 @@ export function NominationPage() {
   const [status, setStatus] = useState<VotingStatus | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState('');
+  const [showSuccess, setShowSuccess] = useState(false);
   const [error, setError] = useState('');
   const [enterKey, setEnterKey] = useState(0);
 
@@ -45,12 +47,11 @@ export function NominationPage() {
     if (!selected) return;
     setSaving(true);
     setError('');
-    setMessage('');
     try {
       await api.castVote(nominationId, selected);
-      setMessage('Голос сохранён');
       const refreshed = await api.getNomination(nominationId);
       setItem(refreshed);
+      setShowSuccess(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось проголосовать');
     } finally {
@@ -59,105 +60,95 @@ export function NominationPage() {
   };
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark">GROUP AWARDS</span>
-          <span className="brand-sub">Category</span>
-        </div>
-        <div className="actions">
-          <Link className="btn btn-ghost" to="/vote">
-            К номинациям
-          </Link>
-          <button className="btn btn-ghost" type="button" onClick={logout}>
-            Выйти
-          </button>
-        </div>
-      </header>
+    <div className="app-shell mobile-app nomination-page">
+      <MobileTopBar backTo="/vote" subtitle="Голосование" />
 
-      <main className="page">
+      <main className="page mobile-page has-sticky-bar">
         {error && <div className="error-banner">{error}</div>}
-        {message && <div className="success-banner">{message}</div>}
 
         <AnimatePresence mode="wait">
           {item && (
             <motion.div
               key={`${item.id}-${enterKey}`}
+              className="nomination-flow"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
             >
-              <div className="category-stage">
-                <div className="speed-lines" aria-hidden>
-                  {[...Array(10)].map((_, i) => (
-                    <span
-                      key={i}
-                      style={{
-                        top: `${8 + i * 9}%`,
-                        width: `${35 + (i % 4) * 15}%`,
-                        left: `${(i * 11) % 50}%`,
-                        animationDelay: `${0.05 * i}s`,
-                      }}
-                    />
-                  ))}
-                </div>
-                <div className="category-big-title">{item.title}</div>
-                <div className="f1-car" aria-hidden />
-                <div className="category-foreground">
-                  <motion.h1
-                    className="hero-title"
-                    style={{ fontSize: 'clamp(2rem, 5vw, 3.4rem)' }}
-                    initial={{ y: 40, opacity: 0 }}
-                    animate={{ y: 0, opacity: 1 }}
-                    transition={{ delay: 0.25, duration: 0.55 }}
-                  >
-                    {item.title}
-                  </motion.h1>
-                  <motion.p
-                    className="lead"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ delay: 0.45 }}
-                  >
-                    {item.description}
-                  </motion.p>
-                </div>
-              </div>
+              <motion.div
+                className="nomination-header glass-panel"
+                initial={{ y: 20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ duration: 0.45 }}
+              >
+                <span className="nomination-header-icon">🏆</span>
+                <h1 className="section-title">{item.title}</h1>
+                <p className="lead">{item.description}</p>
+              </motion.div>
 
-              <div className="nominees-grid">
+              <div className="nominees-mobile-list">
                 {item.nominees.map((n, i) => (
                   <motion.button
                     key={n.id}
                     type="button"
-                    className={`nominee-card ${selected === n.id ? 'selected' : ''}`}
+                    className={`nominee-mobile-row ${selected === n.id ? 'selected' : ''}`}
                     onClick={() => setSelected(n.id)}
-                    initial={{ opacity: 0, y: 24 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.35 + i * 0.05 }}
+                    initial={{ opacity: 0, x: -12 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: 0.08 + i * 0.05 }}
+                    whileTap={{ scale: 0.98 }}
                   >
-                    <AuthImage src={n.imageUrl} alt={n.name} />
-                    <h3>{n.name}</h3>
+                    <div className="nominee-avatar">
+                      <AuthImage src={n.imageUrl} alt={n.name} />
+                      {selected === n.id && (
+                        <motion.span
+                          className="nominee-check"
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          transition={{ type: 'spring', stiffness: 400, damping: 18 }}
+                        >
+                          ✓
+                        </motion.span>
+                      )}
+                    </div>
+                    <div className="nominee-meta">
+                      <h3>{n.name}</h3>
+                      <span className="nominee-hint">
+                        {selected === n.id ? 'Выбран' : 'Нажмите, чтобы выбрать'}
+                      </span>
+                    </div>
                   </motion.button>
                 ))}
-              </div>
-
-              <div className="actions" style={{ marginTop: '1.5rem' }}>
-                <button
-                  className="btn btn-primary"
-                  type="button"
-                  disabled={!selected || saving}
-                  onClick={() => void vote()}
-                >
-                  {saving ? 'Сохранение…' : 'Проголосовать'}
-                </button>
-                <button className="btn btn-ghost" type="button" onClick={() => navigate('/vote')}>
-                  Назад
-                </button>
               </div>
             </motion.div>
           )}
         </AnimatePresence>
       </main>
+
+      <motion.div
+        className="vote-sticky-bar"
+        initial={{ y: 80 }}
+        animate={{ y: 0 }}
+        transition={{ delay: 0.3, type: 'spring', stiffness: 200, damping: 24 }}
+      >
+        <button
+          className="btn btn-primary btn-full vote-cta"
+          type="button"
+          disabled={!selected || saving}
+          onClick={() => void vote()}
+        >
+          {saving ? 'Сохранение…' : '🏁 Проголосовать'}
+        </button>
+        <button
+          className="btn btn-ghost btn-full btn-compact"
+          type="button"
+          onClick={() => navigate('/vote')}
+        >
+          Назад
+        </button>
+      </motion.div>
+
+      <AnimatePresence>{showSuccess && <VoteSuccessOverlay onClose={() => setShowSuccess(false)} />}</AnimatePresence>
     </div>
   );
 }

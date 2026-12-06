@@ -1,4 +1,8 @@
 import { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { F1CarArt } from './f1/F1CarArt';
+import { CheckeredStrip } from './f1/CheckeredStrip';
+import { MobileTopBar } from './MobileTopBar';
 
 function formatRemaining(target: Date) {
   const diff = Math.max(0, target.getTime() - Date.now());
@@ -25,37 +29,54 @@ export function SoonScreen({
     return () => window.clearInterval(id);
   }, [target]);
 
+  const [h, m, s] = clock.split(':');
+
   return (
-    <div className="app-shell">
-      <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark">GROUP AWARDS</span>
-          <span className="brand-sub">Chequered Flag</span>
+    <div className="app-shell mobile-app soon-layout">
+      <MobileTopBar
+        subtitle="Финиш"
+        right={
+          <button className="btn btn-ghost btn-compact" type="button" onClick={onLogout}>
+            Выйти
+          </button>
+        }
+      />
+      <div className="soon-screen soon-screen-mobile">
+        <motion.div
+          className="soon-timer-icon"
+          animate={{ scale: [1, 1.06, 1] }}
+          transition={{ duration: 2, repeat: Infinity }}
+        >
+          ⏱
+        </motion.div>
+        <motion.h1
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          СКОРО
+        </motion.h1>
+        <p className="lead soon-lead">Голосование завершено. Объявление победителей через:</p>
+        <div className="countdown-digital" aria-live="polite">
+          <div className="countdown-block">
+            <span>{h}</span>
+            <small>час</small>
+          </div>
+          <span className="countdown-sep">:</span>
+          <div className="countdown-block">
+            <span>{m}</span>
+            <small>мин</small>
+          </div>
+          <span className="countdown-sep">:</span>
+          <div className="countdown-block">
+            <span>{s}</span>
+            <small>сек</small>
+          </div>
         </div>
-        <button className="btn btn-ghost" type="button" onClick={onLogout}>
-          Выйти
-        </button>
-      </header>
-      <div className="soon-screen">
-        <div className="speed-lines" aria-hidden>
-          {[...Array(8)].map((_, i) => (
-            <span
-              key={i}
-              style={{
-                top: `${12 + i * 10}%`,
-                width: `${40 + (i % 3) * 20}%`,
-                left: `${(i * 7) % 40}%`,
-                animationDelay: `${i * 0.05}s`,
-              }}
-            />
-          ))}
+        <div className="soon-car">
+          <F1CarArt />
         </div>
-        <h1>СКОРО</h1>
-        <p className="lead" style={{ margin: '0 auto' }}>
-          Голосование завершено. Объявление результатов через:
-        </p>
-        <div className="countdown">{clock}</div>
       </div>
+      <CheckeredStrip />
     </div>
   );
 }
