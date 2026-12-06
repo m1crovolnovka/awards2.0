@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import * as api from '../api/endpoints';
 import { AuthImage } from '../components/AuthImage';
 import { MobileTopBar } from '../components/MobileTopBar';
-import { VoteSuccessOverlay } from '../components/VoteSuccessOverlay';
+import { NominationThemeIcon } from '../components/f1/ThemeIcons';
+import { ConfettiBurst } from '../components/fx/ConfettiBurst';
+import { Modal } from '../components/ui/Modal';
 import { SoonScreen } from '../components/SoonScreen';
 import { useAuth } from '../hooks/AuthContext';
 import type { NominationCard, VotingStatus } from '../types';
@@ -18,42 +20,55 @@ export function NominationPage() {
   const [status, setStatus] = useState<VotingStatus | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [showSuccess, setShowSuccess] = useState(false);
   const [error, setError] = useState('');
-  const [enterKey, setEnterKey] = useState(0);
+  const [iconIndex, setIconIndex] = useState(0);
 
   useEffect(() => {
     void (async () => {
       try {
-        const [n, st] = await Promise.all([
+        const [n, st, list] = await Promise.all([
           api.getNomination(nominationId),
           api.getVotingStatus(),
+          api.listNominations(),
         ]);
         setItem(n);
         setStatus(st);
         setSelected(n.myVoteNomineeId);
-        setEnterKey((k) => k + 1);
+        const idx = list.findIndex((x) => x.id === nominationId);
+        setIconIndex(idx >= 0 ? idx : 0);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Ошибка');
       }
     })();
   }, [nominationId]);
 
+  const nomineesSorted = useMemo(() => {
+    if (!item) return [];
+    return [...item.nominees].sort((a, b) => a.name.localeCompare(b.name, 'ru'));
+  }, [item]);
+
+  const selectedNominee = nomineesSorted.find((n) => n.id === selected) ?? null;
+  const alreadyVoted = Boolean(item?.myVoteNomineeId);
+
   if (status && !status.votingOpen) {
     return <SoonScreen announcementAt={status.announcementAt} onLogout={logout} />;
   }
 
-  const vote = async () => {
-    if (!selected) return;
+  const submitVote = async () => {
+    if (!selected || alreadyVoted) return;
     setSaving(true);
     setError('');
     try {
       await api.castVote(nominationId, selected);
       const refreshed = await api.getNomination(nominationId);
       setItem(refreshed);
+      setConfirmOpen(false);
       setShowSuccess(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось проголосовать');
+      setConfirmOpen(false);
     } finally {
       setSaving(false);
     }
@@ -69,56 +84,73 @@ export function NominationPage() {
         <AnimatePresence mode="wait">
           {item && (
             <motion.div
-              key={`${item.id}-${enterKey}`}
-              className="nomination-flow"
+              key={item.id}
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
             >
-              <motion.div
-                className="nomination-header glass-panel"
-                initial={{ y: 20, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 0.45 }}
-              >
-                <span className="nomination-header-icon">🏆</span>
-                <h1 className="section-title">{item.title}</h1>
-                <p className="lead">{item.description}</p>
+              <motion.div className="nomination-banner" layoutId={`nom-card-${item.id}`}>
+                <div className="nomination-banner-media">
+                  <motion.div layoutId={`nom-icon-${item.id}`}>
+                    <NominationThemeIcon index={iconIndex} className="theme-icon" />
+                  </motion.div>
+                </div>
+                <div className="nomination-banner-body">
+                  <h1 className="section-title">{item.title}</h1>
+                  {item.description && <p className="lead">{item.description}</p>}
+                  <p className="nomination-hint">
+                    {alreadyVoted ? 'Вы уже проголосовали в этой номинации' : 'Выберите одного номинанта'}
+                  </p>
+                </div>
               </motion.div>
 
               <div className="nominees-mobile-list">
-                {item.nominees.map((n, i) => (
-                  <motion.button
-                    key={n.id}
-                    type="button"
-                    className={`nominee-mobile-row ${selected === n.id ? 'selected' : ''}`}
-                    onClick={() => setSelected(n.id)}
-                    initial={{ opacity: 0, x: -12 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.08 + i * 0.05 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
-                    <div className="nominee-avatar">
-                      <AuthImage src={n.imageUrl} alt={n.name} />
-                      {selected === n.id && (
-                        <motion.span
-                          className="nominee-check"
-                          initial={{ scale: 0 }}
-                          animate={{ scale: 1 }}
-                          transition={{ type: 'spring', stiffness: 400, damping: 18 }}
-                        >
-                          ✓
-                        </motion.span>
-                      )}
-                    </div>
-                    <div className="nominee-meta">
-                      <h3>{n.name}</h3>
-                      <span className="nominee-hint">
-                        {selected === n.id ? 'Выбран' : 'Нажмите, чтобы выбрать'}
-                      </span>
-                    </div>
-                  </motion.button>
-                ))}
+                {nomineesSorted.map((n, i) => {
+                  const isSelected = selected === n.id;
+                  const dimmed = selected !== null && !isSelected;
+                  return (
+                    <motion.button
+                      key={n.id}
+                      type="button"
+                      className={`nominee-mobile-row ${isSelected ? 'selected' : ''} ${dimmed ? 'dimmed' : ''}`}
+                      onClick={() => !alreadyVoted && setSelected(n.id)}
+                      disabled={alreadyVoted}
+                      initial={{ opacity: 0, y: 14 }}
+                      animate={{ opacity: 1, y: 0, scale: isSelected ? 1.02 : 1 }}
+                      transition={{ delay: 0.05 + i * 0.04, type: 'spring', stiffness: 340, damping: 24 }}
+                      whileTap={alreadyVoted ? undefined : { scale: 0.985 }}
+                    >
+                      <div className="nominee-avatar">
+                        <AuthImage src={n.imageUrl} alt={n.name} />
+                        <AnimatePresence>
+                          {isSelected && (
+                            <motion.span
+                              className="nominee-check"
+                              initial={{ scale: 0 }}
+                              animate={{ scale: 1 }}
+                              exit={{ scale: 0 }}
+                              transition={{ type: 'spring', stiffness: 420, damping: 16 }}
+                            >
+                              ✓
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                      <div className="nominee-meta">
+                        <h3>{n.name}</h3>
+                        <span className="nominee-hint">
+                          {alreadyVoted
+                            ? isSelected
+                              ? 'Ваш выбор'
+                              : ''
+                            : isSelected
+                              ? 'Выбран'
+                              : 'Нажмите, чтобы выбрать'}
+                        </span>
+                      </div>
+                    </motion.button>
+                  );
+                })}
               </div>
             </motion.div>
           )}
@@ -129,26 +161,81 @@ export function NominationPage() {
         className="vote-sticky-bar"
         initial={{ y: 80 }}
         animate={{ y: 0 }}
-        transition={{ delay: 0.3, type: 'spring', stiffness: 200, damping: 24 }}
+        transition={{ delay: 0.2, type: 'spring', stiffness: 220, damping: 22 }}
       >
         <button
           className="btn btn-primary btn-full vote-cta"
           type="button"
-          disabled={!selected || saving}
-          onClick={() => void vote()}
+          disabled={!selected || saving || alreadyVoted}
+          onClick={() => setConfirmOpen(true)}
         >
-          {saving ? 'Сохранение…' : '🏁 Проголосовать'}
+          {alreadyVoted ? 'Голос уже учтён' : saving ? 'Сохранение…' : 'Проголосовать'}
         </button>
-        <button
-          className="btn btn-ghost btn-full btn-compact"
-          type="button"
-          onClick={() => navigate('/vote')}
-        >
+        <button className="btn btn-ghost btn-full btn-compact" type="button" onClick={() => navigate('/vote')}>
           Назад
         </button>
       </motion.div>
 
-      <AnimatePresence>{showSuccess && <VoteSuccessOverlay onClose={() => setShowSuccess(false)} />}</AnimatePresence>
+      <Modal
+        open={confirmOpen}
+        onClose={() => setConfirmOpen(false)}
+        title="Подтвердить голос?"
+        footer={
+          <>
+            <button className="btn btn-primary" type="button" disabled={saving} onClick={() => void submitVote()}>
+              Подтвердить
+            </button>
+            <button className="btn btn-ghost" type="button" onClick={() => setConfirmOpen(false)}>
+              Вернуться назад
+            </button>
+          </>
+        }
+      >
+        {selectedNominee && (
+          <div className="confirm-nominee">
+            <AuthImage src={selectedNominee.imageUrl} alt={selectedNominee.name} />
+            <div>
+              <strong>{selectedNominee.name}</strong>
+              <div className="nominee-hint">Номинация: {item?.title}</div>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      <AnimatePresence>
+        {showSuccess && (
+          <motion.div
+            className="vote-success-overlay"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+          >
+            <motion.div
+              className="vote-success-card"
+              initial={{ scale: 0.9, y: 24 }}
+              animate={{ scale: 1, y: 0 }}
+              transition={{ type: 'spring', stiffness: 280, damping: 20 }}
+            >
+              <ConfettiBurst />
+              <motion.div
+                className="vote-success-art"
+                initial={{ rotate: -8, scale: 0.85 }}
+                animate={{ rotate: 0, scale: 1 }}
+                transition={{ type: 'spring', stiffness: 260, damping: 14 }}
+              >
+                <img src="/art/vote-success-scene.jpg" alt="" />
+              </motion.div>
+              <motion.h2 initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.1 }}>
+                Спасибо за ваш голос!
+              </motion.h2>
+              <p>Ваш выбор учтён</p>
+              <Link className="btn btn-primary btn-full" to="/vote" onClick={() => setShowSuccess(false)}>
+                На главную
+              </Link>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

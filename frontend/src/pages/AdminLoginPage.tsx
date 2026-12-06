@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import * as api from '../api/endpoints';
 import { useAuth } from '../hooks/AuthContext';
 
@@ -30,23 +31,36 @@ export function AdminLoginPage() {
   };
 
   return (
-    <div className="landing">
+    <div className="landing landing-welcome">
       <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark">GROUP AWARDS</span>
-          <span className="brand-sub">Race Control</span>
+        <div className="topbar-start">
+          <span className="f1-logo-mark">F1</span>
+          <div className="brand">
+            <span className="brand-mark">Премия группы</span>
+            <span className="brand-sub">Race Control</span>
+          </div>
         </div>
         <Link className="admin-link" to="/">
           Назад
         </Link>
       </header>
-      <main className="page" style={{ maxWidth: 460, paddingTop: '4rem' }}>
-        <h1 className="hero-title" style={{ fontSize: '2.6rem' }}>
-          Admin
-        </h1>
-        <p className="lead">Вход только для администратора.</p>
+      <main className="page" style={{ maxWidth: 460, paddingTop: '2.5rem' }}>
+        <motion.h1
+          className="section-title"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+        >
+          Вход администратора
+        </motion.h1>
+        <p className="lead">Только для управления премией.</p>
         {error && <div className="error-banner">{error}</div>}
-        <form className="panel" onSubmit={(e) => void onSubmit(e)}>
+        <motion.form
+          className="panel"
+          onSubmit={(e) => void onSubmit(e)}
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.1 }}
+        >
           <div className="field">
             <label htmlFor="login">Логин</label>
             <input id="login" value={login} onChange={(e) => setLogin(e.target.value)} autoComplete="username" />
@@ -61,10 +75,10 @@ export function AdminLoginPage() {
               autoComplete="current-password"
             />
           </div>
-          <button className="btn btn-primary" type="submit" disabled={loading}>
+          <button className="btn btn-primary btn-full" type="submit" disabled={loading}>
             {loading ? 'Вход…' : 'Войти'}
           </button>
-        </form>
+        </motion.form>
       </main>
     </div>
   );

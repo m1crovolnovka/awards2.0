@@ -116,18 +116,23 @@ export function AdminDashboard() {
     }
   };
 
+  const totalVotes = stats.reduce((sum, s) => sum + (s.totalVotes || 0), 0);
+
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark">GROUP AWARDS</span>
-          <span className="brand-sub">Race Control</span>
+        <div className="topbar-start">
+          <span className="f1-logo-mark">F1</span>
+          <div className="brand">
+            <span className="brand-mark">Премия группы</span>
+            <span className="brand-sub">Панель администратора</span>
+          </div>
         </div>
-        <div className="actions">
-          <span style={{ color: 'var(--muted)', alignSelf: 'center' }}>
-            {status?.votingOpen ? 'Голосование открыто' : 'Голосование закрыто'}
+        <div className="actions topbar-end">
+          <span className={`status-pill ${status?.votingOpen ? 'open' : 'closed'}`}>
+            {status?.votingOpen ? '● Открыто' : '● Завершено'}
           </span>
-          <button className="btn btn-ghost" type="button" onClick={logout}>
+          <button className="btn btn-ghost btn-compact" type="button" onClick={logout}>
             Выйти
           </button>
         </div>
@@ -138,14 +143,14 @@ export function AdminDashboard() {
         {message && <div className="success-banner">{message}</div>}
 
         <div className="admin-grid">
-          <nav className="admin-nav panel">
+          <nav className="admin-nav">
             {(
               [
-                ['stats', 'Статистика'],
+                ['stats', 'Главная'],
                 ['nominations', 'Номинации'],
                 ['nominees', 'Номинанты'],
                 ['reports', 'Отчёты'],
-                ['account', 'Логин / пароль'],
+                ['account', 'Настройки'],
               ] as const
             ).map(([key, label]) => (
               <button
@@ -162,8 +167,23 @@ export function AdminDashboard() {
           <section>
             {tab === 'stats' && (
               <div>
+                <div className="admin-stat-grid">
+                  <div className="admin-stat-card">
+                    <span>Проголосовало</span>
+                    <strong>{totalVotes}</strong>
+                  </div>
+                  <div className="admin-stat-card">
+                    <span>Номинаций</span>
+                    <strong>{nominations.length}</strong>
+                  </div>
+                  <div className="admin-stat-card">
+                    <span>Номинантов</span>
+                    <strong>{nominees.length}</strong>
+                  </div>
+                </div>
+
                 <div className="panel" style={{ marginBottom: '1rem' }}>
-                  <h2 style={{ fontFamily: 'var(--font-display)', textTransform: 'uppercase', marginTop: 0 }}>
+                  <h2 className="section-title" style={{ fontSize: '1.35rem' }}>
                     Управление голосованием
                   </h2>
                   <div className="field">
@@ -189,12 +209,12 @@ export function AdminDashboard() {
 
                 {stats.map((s) => (
                   <div key={s.nominationId}>
-                    <div className="stats-row">
+                    <div className={`stats-row ${s.hasTie ? 'winner-gold' : ''}`}>
                       <div>
-                        <strong style={{ fontFamily: 'var(--font-display)', fontSize: '1.2rem' }}>
+                        <strong style={{ fontSize: '1.15rem', fontWeight: 800 }}>
                           {s.title}
                         </strong>
-                        <div style={{ color: 'var(--muted)' }}>Голосов: {s.totalVotes}</div>
+                        <div style={{ color: 'var(--text-2)' }}>Голосов: {s.totalVotes}</div>
                       </div>
                       <div className="actions">
                         {s.hasTie && (

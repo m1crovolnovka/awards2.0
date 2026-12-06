@@ -22,7 +22,7 @@ export function MobileTopBar({
         ) : (
           <span className="f1-logo-mark">F1</span>
         )}
-        <div className="brand brand-compact">
+        <div className="brand">
           <span className="brand-mark">Премия группы</span>
           {subtitle && <span className="brand-sub">{subtitle}</span>}
         </div>

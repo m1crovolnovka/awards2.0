@@ -5,7 +5,6 @@ import * as api from '../api/endpoints';
 import { NetworkError } from '../api/client';
 import { TelegramLoginWidget } from '../components/TelegramLoginWidget';
 import { CheckeredStrip, FloatingOrbs } from '../components/f1/CheckeredStrip';
-import { F1CarArt } from '../components/f1/F1CarArt';
 import { useAuth } from '../hooks/AuthContext';
 import { useBackendStatus } from '../hooks/BackendStatus';
 import { OfflinePage } from './ErrorPages';
@@ -78,61 +77,55 @@ export function LandingPage() {
   return (
     <div className="landing landing-welcome">
       <FloatingOrbs />
-      <header className="topbar mobile-topbar landing-topbar">
-        <motion.div
-          className="topbar-start"
-          initial={{ opacity: 0, y: -8 }}
-          animate={{ opacity: 1, y: 0 }}
-        >
+      <header className="topbar mobile-topbar">
+        <motion.div className="topbar-start" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
           <span className="f1-logo-mark">F1</span>
-          <div className="brand brand-compact">
+          <div className="brand">
             <span className="brand-mark">Премия группы</span>
+            <span className="brand-sub">Cartoon Racing Awards</span>
           </div>
         </motion.div>
-        <Link className="admin-link pill-link" to="/admin/login">
+        <Link className="admin-link" to="/admin/login">
           Admin
         </Link>
       </header>
 
-      <section className="landing-hero welcome-hero">
-        <div className="welcome-art" aria-hidden>
-          <div className="welcome-track" />
-          <motion.div
-            className="welcome-car-wrap"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2, duration: 0.8 }}
-          >
-            <F1CarArt className="welcome-car-svg" />
-          </motion.div>
-        </div>
+      <section className="welcome-hero">
+        <motion.div
+          className="welcome-art"
+          initial={{ opacity: 0, y: 24 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+        >
+          <div className="welcome-clouds" aria-hidden>
+            <span />
+            <span />
+          </div>
+          <motion.img
+            src="/art/hero-race-car.jpg"
+            alt=""
+            animate={{ y: [0, -6, 0] }}
+            transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          <div className="welcome-art-glow" />
+        </motion.div>
 
-        <div className="landing-content welcome-content">
-          <motion.p
-            className="landing-kicker"
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-          >
-            Lights out · Season Finale
+        <div className="welcome-content">
+          <motion.p className="landing-kicker" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }}>
+            Lights out and away we go
           </motion.p>
           <motion.h1
             className="hero-title welcome-title"
-            initial={{ opacity: 0, scale: 0.96 }}
+            initial={{ opacity: 0, scale: 0.94 }}
             animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.65, ease: [0.2, 0.8, 0.2, 1] }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
           >
             Премия
             <br />
             <span>группы</span>
           </motion.h1>
-          <motion.p
-            className="lead welcome-tagline"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.35 }}
-          >
-            Выбери лучших! Войдите через Telegram и проголосуйте в номинациях.
+          <motion.p className="lead" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.3 }}>
+            Выбери лучших!
           </motion.p>
 
           {error && <div className="error-banner">{error}</div>}
@@ -143,17 +136,13 @@ export function LandingPage() {
           )}
 
           <motion.div
-            className="telegram-slot welcome-cta"
+            className="welcome-cta"
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.45 }}
+            transition={{ delay: 0.4 }}
           >
             {oidcReady ? (
-              <motion.div
-                className="tg-widget-wrap glass-panel"
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
-              >
+              <motion.div className="tg-widget-wrap" whileHover={{ scale: 1.015 }} whileTap={{ scale: 0.985 }}>
                 <TelegramLoginWidget
                   clientId={clientId}
                   onSuccess={(token) => void onOidcSuccess(token)}
@@ -161,7 +150,7 @@ export function LandingPage() {
                 />
               </motion.div>
             ) : (
-              <div className="glass-panel tg-widget-wrap">
+              <div className="glass-card">
                 <p className="lead" style={{ margin: 0 }}>
                   Вход временно недоступен: настройте Telegram Login на сервере.
                 </p>
