@@ -7,6 +7,7 @@ import { MobileTopBar } from '../components/MobileTopBar';
 import { NominationThemeIcon } from '../components/f1/ThemeIcons';
 import { ConfettiBurst } from '../components/fx/ConfettiBurst';
 import { Modal } from '../components/ui/Modal';
+import { CountdownTimer } from '../components/CountdownTimer';
 import { SoonScreen } from '../components/SoonScreen';
 import { useAuth } from '../hooks/AuthContext';
 import type { NominationCard, VotingStatus } from '../types';
@@ -99,6 +100,9 @@ export function NominationPage() {
 
       <main className="page mobile-page has-sticky-bar">
         {error && <div className="error-banner">{error}</div>}
+        {status?.announcementAt && (
+          <CountdownTimer announcementAt={status.announcementAt} variant="compact" />
+        )}
 
         <AnimatePresence mode="wait">
           {item && (
@@ -108,13 +112,15 @@ export function NominationPage() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
             >
-              <motion.div className="nomination-banner" layoutId={`nom-card-${item.id}`}>
+              <motion.div className="nomination-banner nom-banner-lg" layoutId={`nom-card-${item.id}`}>
                 <div className="nomination-banner-media">
                   <motion.div layoutId={`nom-icon-${item.id}`} className="nomination-banner-art">
                     {item.imageUrl ? (
-                      <AuthImage src={item.imageUrl} alt={item.title} />
+                      <AuthImage src={item.imageUrl} alt={item.title} className="nomination-banner-img" />
                     ) : (
-                      <NominationThemeIcon index={iconIndex} className="theme-icon" />
+                      <div className="nom-media-fallback">
+                        <NominationThemeIcon index={iconIndex} className="theme-icon theme-icon-lg" />
+                      </div>
                     )}
                   </motion.div>
                 </div>
@@ -129,7 +135,7 @@ export function NominationPage() {
                 </div>
               </motion.div>
 
-              <div className="nominees-mobile-list">
+              <div className="nominees-media-grid">
                 {nomineesSorted.map((n, i) => {
                   const isSelected = selected === n.id;
                   const dimmed = selected !== null && !isSelected;
@@ -137,19 +143,19 @@ export function NominationPage() {
                     <motion.button
                       key={n.id}
                       type="button"
-                      className={`nominee-mobile-row ${isSelected ? 'selected' : ''} ${dimmed ? 'dimmed' : ''}`}
+                      className={`nominee-media-card ${isSelected ? 'selected' : ''} ${dimmed ? 'dimmed' : ''}`}
                       onClick={() => setSelected(n.id)}
                       initial={{ opacity: 0, y: 14 }}
                       animate={{ opacity: 1, y: 0, scale: isSelected ? 1.02 : 1 }}
                       transition={{ delay: 0.05 + i * 0.04, type: 'spring', stiffness: 340, damping: 24 }}
                       whileTap={{ scale: 0.985 }}
                     >
-                      <div className="nominee-avatar">
-                        <AuthImage src={n.imageUrl} alt={n.name} />
+                      <div className="nominee-media-photo">
+                        <AuthImage src={n.imageUrl} alt={n.name} className="nominee-media-img" />
                         <AnimatePresence>
                           {isSelected && (
                             <motion.span
-                              className="nominee-check"
+                              className="nominee-check nominee-check-lg"
                               initial={{ scale: 0 }}
                               animate={{ scale: 1 }}
                               exit={{ scale: 0 }}
@@ -160,7 +166,7 @@ export function NominationPage() {
                           )}
                         </AnimatePresence>
                       </div>
-                      <div className="nominee-meta">
+                      <div className="nominee-media-meta">
                         <h3>{n.name}</h3>
                         <span className="nominee-hint">
                           {isSelected

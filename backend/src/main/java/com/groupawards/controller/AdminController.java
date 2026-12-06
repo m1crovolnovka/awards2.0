@@ -57,6 +57,13 @@ public class AdminController {
         return settingsService.resumeVoting();
     }
 
+    @PostMapping("/voting/announcement")
+    public VotingStatus setAnnouncement(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant announcementAt
+    ) {
+        return settingsService.setAnnouncementAt(announcementAt);
+    }
+
     @GetMapping("/nominees")
     public List<NomineeAdminView> nominees() {
         return nomineeService.listAll();

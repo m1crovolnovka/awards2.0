@@ -61,6 +61,13 @@ export const endVoting = (announcementAt?: string) => {
   return api<VotingStatus>(`/api/admin/voting/end${q}`, { method: 'POST' });
 };
 export const resumeVoting = () => api<VotingStatus>('/api/admin/voting/resume', { method: 'POST' });
+export const setAnnouncementAt = (announcementAt?: string | null) => {
+  const q =
+    announcementAt != null && announcementAt !== ''
+      ? `?announcementAt=${encodeURIComponent(announcementAt)}`
+      : '';
+  return api<VotingStatus>(`/api/admin/voting/announcement${q}`, { method: 'POST' });
+};
 
 export const adminNominees = () => api<NomineeAdminView[]>('/api/admin/nominees');
 export const createNominee = (form: FormData) =>

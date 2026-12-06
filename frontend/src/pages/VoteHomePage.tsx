@@ -10,6 +10,7 @@ import { EasterEggs } from '../components/fx/EasterEggs';
 import { SpeedStripe } from '../components/fx/ConfettiBurst';
 import { useAuth } from '../hooks/AuthContext';
 import type { NominationCard, VotingStatus } from '../types';
+import { CountdownTimer } from '../components/CountdownTimer';
 import { SoonScreen } from '../components/SoonScreen';
 
 const listVariants = {
@@ -71,6 +72,9 @@ export function VoteHomePage() {
         <motion.div className="page-head" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
           <h1 className="section-title">Номинации</h1>
           <p className="lead">Выбери категорию, чтобы проголосовать</p>
+          {status?.announcementAt && (
+            <CountdownTimer announcementAt={status.announcementAt} variant="compact" />
+          )}
           {items.length > 0 && (
             <div className="nom-votes-left">
               Осталось проголосовать: {remaining} из {items.length}
@@ -85,37 +89,42 @@ export function VoteHomePage() {
             <motion.article
               key={n.id}
               layoutId={`nom-card-${n.id}`}
-              className="nom-mobile-card"
+              className="nom-media-card"
               variants={itemVariants}
-              whileHover={{ scale: 1.015 }}
-              whileTap={{ scale: 0.98 }}
-              animate={openingId === n.id ? { scale: 1.04 } : undefined}
+              whileHover={{ scale: 1.012 }}
+              whileTap={{ scale: 0.985 }}
+              animate={openingId === n.id ? { scale: 1.03 } : undefined}
               onClick={() => openNomination(n.id)}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => e.key === 'Enter' && openNomination(n.id)}
             >
-              <motion.div className="theme-icon-wrap nom-thumb-wrap" layoutId={`nom-icon-${n.id}`}>
+              <motion.div className="nom-media-cover" layoutId={`nom-icon-${n.id}`}>
                 {n.imageUrl ? (
-                  <AuthImage src={n.imageUrl} alt={n.title} className="nom-thumb-img" />
+                  <AuthImage src={n.imageUrl} alt={n.title} className="nom-media-img" />
                 ) : (
-                  <NominationThemeIcon index={i} />
+                  <div className="nom-media-fallback">
+                    <NominationThemeIcon index={i} className="theme-icon theme-icon-lg" />
+                  </div>
                 )}
+                <div className="nom-media-shade" />
               </motion.div>
-              <div className="nom-mobile-body">
-                <h2>{n.title}</h2>
-                {n.description && <p>{n.description}</p>}
-                {n.myVoteNomineeId ? (
-                  <span className="voted-chip">Голос учтён</span>
-                ) : (
-                  <span className="voted-chip" style={{ color: 'var(--cyan)', background: 'rgba(57,123,255,.15)' }}>
-                    Не проголосовал
-                  </span>
-                )}
+              <div className="nom-media-body">
+                <div className="nom-media-text">
+                  <h2>{n.title}</h2>
+                  {n.description && <p>{n.description}</p>}
+                  {n.myVoteNomineeId ? (
+                    <span className="voted-chip">Голос учтён</span>
+                  ) : (
+                    <span className="voted-chip" style={{ color: 'var(--cyan)', background: 'rgba(57,123,255,.15)' }}>
+                      Не проголосовал
+                    </span>
+                  )}
+                </div>
+                <span className="nom-chevron" aria-hidden>
+                  ›
+                </span>
               </div>
-              <span className="nom-chevron" aria-hidden>
-                ›
-              </span>
             </motion.article>
           ))}
           {items.length === 0 && !error && <div className="glass-card">Номинации ещё не добавлены.</div>}

@@ -8,6 +8,14 @@ import type { NominationCard, NominationStats, NomineeAdminView, VotingStatus } 
 
 type Tab = 'stats' | 'nominations' | 'nominees' | 'users' | 'reports' | 'account';
 
+function toLocalInput(iso: string | null | undefined): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 export function AdminDashboard() {
   const { logout, loginWithToken, user } = useAuth();
   const [tab, setTab] = useState<Tab>('stats');
@@ -48,6 +56,7 @@ export function AdminDashboard() {
         api.adminUsers(),
       ]);
       setStatus(st);
+      setAnnouncementLocal(toLocalInput(st.announcementAt));
       setStats(stStats);
       setNominees(noms);
       setNominations(nomsList);
@@ -87,6 +96,18 @@ export function AdminDashboard() {
       setStatus(st);
       await refresh();
       flash('Голосование продолжено');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Ошибка');
+    }
+  };
+
+  const onSaveAnnouncement = async () => {
+    try {
+      const iso = announcementLocal ? new Date(announcementLocal).toISOString() : null;
+      const st = await api.setAnnouncementAt(iso);
+      setStatus(st);
+      setAnnouncementLocal(toLocalInput(st.announcementAt));
+      flash(iso ? 'Таймер для пользователей сохранён' : 'Таймер очищен');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Ошибка');
     }
@@ -197,14 +218,21 @@ export function AdminDashboard() {
                     Управление голосованием
                   </h2>
                   <div className="field">
-                    <label>Время объявления (для таймера у пользователей)</label>
+                    <label>Время объявления (таймер у пользователей)</label>
                     <input
                       type="datetime-local"
                       value={announcementLocal}
                       onChange={(e) => setAnnouncementLocal(e.target.value)}
                     />
+                    <p className="field-hint">
+                      Сохраните время — пользователи увидят обратный отсчёт на экране номинаций.
+                      При завершении голосования это же время покажется на экране «Скоро».
+                    </p>
                   </div>
                   <div className="actions">
+                    <button className="btn btn-ghost" type="button" onClick={() => void onSaveAnnouncement()}>
+                      Сохранить таймер
+                    </button>
                     {status?.votingOpen ? (
                       <button className="btn btn-primary" type="button" onClick={() => void onEndVoting()}>
                         Завершить голосование

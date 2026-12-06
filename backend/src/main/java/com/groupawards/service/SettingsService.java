@@ -34,9 +34,11 @@ public class SettingsService {
     public VotingStatus endVoting(Instant announcementAt) {
         AppSettings s = get();
         s.setVotingOpen(false);
-        s.setAnnouncementAt(announcementAt != null
-                ? announcementAt
-                : Instant.now().plus(1, ChronoUnit.HOURS));
+        if (announcementAt != null) {
+            s.setAnnouncementAt(announcementAt);
+        } else if (s.getAnnouncementAt() == null) {
+            s.setAnnouncementAt(Instant.now().plus(1, ChronoUnit.HOURS));
+        }
         settingsRepository.save(s);
         return status();
     }
@@ -45,7 +47,15 @@ public class SettingsService {
     public VotingStatus resumeVoting() {
         AppSettings s = get();
         s.setVotingOpen(true);
-        s.setAnnouncementAt(null);
+        settingsRepository.save(s);
+        return status();
+    }
+
+    /** Sets countdown target for users without closing/opening voting. */
+    @Transactional
+    public VotingStatus setAnnouncementAt(Instant announcementAt) {
+        AppSettings s = get();
+        s.setAnnouncementAt(announcementAt);
         settingsRepository.save(s);
         return status();
     }

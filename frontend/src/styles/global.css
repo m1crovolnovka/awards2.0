@@ -550,30 +550,92 @@ button.tg-auth-button {
   }
 }
 
-/* Nominations */
+/* Nominations — media-first cards */
 .noms-mobile-list {
   display: grid;
-  gap: 0.8rem;
+  gap: 1rem;
 }
 
-.nom-mobile-card {
+.nom-media-card {
   display: grid;
-  grid-template-columns: 56px 1fr auto;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.9rem;
+  grid-template-rows: auto auto;
   border-radius: var(--radius-card);
   border: 1px solid var(--line);
   background: linear-gradient(145deg, var(--card-2), var(--card));
   cursor: pointer;
   box-shadow: var(--shadow-card);
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.25s;
+}
+
+.nom-media-card:hover {
+  border-color: rgba(255, 48, 79, 0.5);
+  box-shadow: 0 0 0 1px rgba(255, 48, 79, 0.25), var(--shadow-card);
+}
+
+.nom-media-cover {
   position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  min-height: 160px;
+  max-height: 280px;
+  background: #121833;
   overflow: hidden;
 }
 
-.nom-mobile-card:hover {
-  border-color: rgba(255, 48, 79, 0.45);
-  box-shadow: 0 0 0 1px rgba(255, 48, 79, 0.2), var(--shadow-card);
+.nom-media-img,
+.nom-media-cover img,
+.nom-media-cover .auth-image-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.nom-media-fallback {
+  width: 100%;
+  height: 100%;
+  min-height: 160px;
+  display: grid;
+  place-content: center;
+  background: linear-gradient(135deg, #29345f, #171e3d);
+}
+
+.nom-media-shade {
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 42%;
+  background: linear-gradient(0deg, rgba(16, 21, 46, 0.75), transparent);
+  pointer-events: none;
+}
+
+.nom-media-body {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem 1rem;
+}
+
+.nom-media-text {
+  min-width: 0;
+  flex: 1;
+}
+
+.nom-media-text h2 {
+  margin: 0;
+  font-size: clamp(1.05rem, 3.5vw, 1.35rem);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.nom-media-text p {
+  margin: 0.35rem 0 0;
+  color: var(--text-2);
+  font-size: 0.88rem;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 .theme-icon-wrap {
@@ -589,6 +651,11 @@ button.tg-auth-button {
 .theme-icon {
   width: 36px;
   height: 36px;
+}
+
+.theme-icon-lg {
+  width: min(88px, 28vw);
+  height: min(88px, 28vw);
 }
 
 .nom-mobile-body {
@@ -642,7 +709,7 @@ button.tg-auth-button {
   font-weight: 600;
 }
 
-/* Nomination detail */
+/* Nomination detail — large cover */
 .nomination-banner {
   border-radius: var(--radius-card);
   overflow: hidden;
@@ -653,12 +720,27 @@ button.tg-auth-button {
 }
 
 .nomination-banner-media {
-  height: 120px;
+  height: clamp(180px, 42vw, 320px);
   background:
     radial-gradient(ellipse at 70% 40%, rgba(255, 48, 79, 0.35), transparent 60%),
     linear-gradient(135deg, #29345f, #171e3d);
   display: grid;
   place-items: center;
+  overflow: hidden;
+}
+
+.nomination-banner-art {
+  width: 100%;
+  height: 100%;
+}
+
+.nomination-banner-img,
+.nomination-banner-art img,
+.nomination-banner-art .auth-image-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .nomination-banner-media .theme-icon {
@@ -668,7 +750,7 @@ button.tg-auth-button {
 }
 
 .nomination-banner-body {
-  padding: 1rem;
+  padding: 1rem 1.1rem 1.15rem;
 }
 
 .nomination-hint {
@@ -676,6 +758,98 @@ button.tg-auth-button {
   color: var(--cyan);
   font-size: 0.85rem;
   font-weight: 600;
+}
+
+/* Nominees — photo-first cards */
+.nominees-media-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.9rem;
+}
+
+.nominee-media-card {
+  display: grid;
+  grid-template-rows: auto auto;
+  width: 100%;
+  text-align: left;
+  padding: 0;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: inherit;
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.2s, box-shadow 0.25s, filter 0.2s, opacity 0.2s;
+}
+
+.nominee-media-card.dimmed {
+  opacity: 0.55;
+  filter: saturate(0.7);
+}
+
+.nominee-media-card.selected {
+  border-color: var(--red);
+  box-shadow: inset 0 0 0 2px rgba(255, 48, 79, 0.4), 0 0 28px var(--glow-red);
+  opacity: 1;
+  filter: none;
+}
+
+.nominee-media-photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1.05;
+  min-height: 200px;
+  max-height: 360px;
+  background: #121833;
+  overflow: hidden;
+}
+
+.nominee-media-img,
+.nominee-media-photo img,
+.nominee-media-photo .auth-image-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.nominee-media-meta {
+  padding: 0.85rem 1rem 1rem;
+}
+
+.nominee-media-meta h3 {
+  margin: 0;
+  font-size: clamp(1.05rem, 3.5vw, 1.25rem);
+  font-weight: 800;
+}
+
+.nominee-check {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--red);
+  color: #fff;
+  display: grid;
+  place-content: center;
+  font-size: 0.7rem;
+  font-weight: 800;
+  box-shadow: 0 0 12px var(--glow-red);
+}
+
+.nominee-check-lg {
+  width: 36px;
+  height: 36px;
+  font-size: 1rem;
+  right: 12px;
+  bottom: 12px;
+}
+
+.nominee-hint {
+  color: var(--muted);
+  font-size: 0.78rem;
 }
 
 .nominees-mobile-list {
@@ -695,43 +869,6 @@ button.tg-auth-button {
   background: var(--card);
   color: inherit;
   cursor: pointer;
-  position: relative;
-  overflow: hidden;
-  transition: border-color 0.2s, box-shadow 0.25s, filter 0.2s, opacity 0.2s;
-}
-
-.nominee-mobile-row.dimmed {
-  opacity: 0.55;
-  filter: saturate(0.7);
-}
-
-.nominee-mobile-row.selected {
-  border-color: var(--red);
-  background: linear-gradient(135deg, rgba(255, 48, 79, 0.18), var(--card-2));
-  box-shadow: inset 0 0 0 2px rgba(255, 48, 79, 0.35), 0 0 28px var(--glow-red);
-  opacity: 1;
-  filter: none;
-}
-
-.nominee-mobile-row.selected::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  pointer-events: none;
-  background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.18) 48%, transparent 62%);
-  animation: edgeSweep 0.7s var(--ease-out);
-}
-
-@keyframes edgeSweep {
-  from {
-    transform: translateX(-60%);
-    opacity: 0;
-  }
-  to {
-    transform: translateX(30%);
-    opacity: 1;
-  }
 }
 
 .nominee-avatar {
@@ -744,32 +881,11 @@ button.tg-auth-button {
   flex-shrink: 0;
 }
 
-.nominee-mobile-row.selected .nominee-avatar {
-  border-color: var(--red);
-}
-
 .nominee-avatar img,
 .nominee-avatar .auth-image-fallback {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  aspect-ratio: 1;
-}
-
-.nominee-check {
-  position: absolute;
-  right: -2px;
-  bottom: -2px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--red);
-  color: #fff;
-  display: grid;
-  place-content: center;
-  font-size: 0.7rem;
-  font-weight: 800;
-  box-shadow: 0 0 12px var(--glow-red);
 }
 
 .nominee-meta {
@@ -781,11 +897,6 @@ button.tg-auth-button {
   margin: 0;
   font-size: 1.02rem;
   font-weight: 700;
-}
-
-.nominee-hint {
-  color: var(--muted);
-  font-size: 0.78rem;
 }
 
 .vote-sticky-bar {
@@ -851,10 +962,11 @@ button.tg-auth-button {
 
 .confirm-nominee img,
 .confirm-nominee .auth-image-fallback {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
+  width: 72px;
+  height: 72px;
+  border-radius: 16px;
   object-fit: cover;
+  flex-shrink: 0;
 }
 
 .vote-success-card {
@@ -944,6 +1056,65 @@ button.tg-auth-button {
   text-shadow: 0 0 36px var(--glow-red);
 }
 
+.countdown-timer {
+  width: 100%;
+}
+
+.countdown-timer-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 0.45rem;
+  text-align: center;
+}
+
+.countdown-timer-compact {
+  margin: 0.85rem 0 1rem;
+  padding: 0.85rem 0.75rem;
+  border-radius: 18px;
+  border: 1px solid rgba(255, 48, 79, 0.28);
+  background: linear-gradient(135deg, rgba(255, 48, 79, 0.12), rgba(0, 0, 0, 0.22));
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+}
+
+.countdown-timer-compact .countdown-digital {
+  margin: 0;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.countdown-timer-compact .countdown-block {
+  min-width: 58px;
+  padding: 0.55rem 0.4rem;
+  border-radius: 14px;
+}
+
+.countdown-timer-compact .countdown-block span {
+  font-size: clamp(1.2rem, 5.5vw, 1.7rem);
+}
+
+.countdown-timer-compact .countdown-sep {
+  font-size: 1.25rem;
+}
+
+.countdown-timer-full {
+  margin-top: 0.35rem;
+}
+
+.countdown-timer-full .countdown-timer-label {
+  margin-bottom: 0.65rem;
+  color: var(--text-2);
+}
+
+.countdown-timer.is-done .countdown-timer-label {
+  color: var(--red);
+  font-size: 1rem;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
 .countdown-digital {
   display: flex;
   justify-content: center;
@@ -960,12 +1131,14 @@ button.tg-auth-button {
   background: rgba(255, 48, 79, 0.1);
   display: grid;
   gap: 0.2rem;
+  justify-items: center;
 }
 
 .countdown-block span {
   font-size: clamp(1.5rem, 7vw, 2.2rem);
   font-weight: 800;
   line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .countdown-block small {
@@ -985,6 +1158,23 @@ button.tg-auth-button {
   font-size: clamp(1.6rem, 5vw, 2.4rem);
   font-weight: 800;
   letter-spacing: 0.08em;
+}
+
+.field-hint {
+  margin: 0.45rem 0 0;
+  font-size: 0.82rem;
+  color: var(--muted);
+  line-height: 1.35;
+}
+
+@media (min-width: 768px) {
+  .countdown-timer-compact {
+    max-width: 420px;
+  }
+
+  .countdown-timer-compact .countdown-block {
+    min-width: 64px;
+  }
 }
 
 /* Admin */
@@ -1229,13 +1419,44 @@ button.tg-auth-button {
   }
 }
 
-@media (min-width: 861px) {
-  .noms-mobile-list {
+@media (min-width: 640px) {
+  .nominees-media-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .nominees-mobile-list {
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  .nominee-media-photo {
+    min-height: 240px;
+  }
+
+  .nom-media-cover {
+    min-height: 200px;
+  }
+}
+
+@media (min-width: 861px) {
+  .noms-mobile-list {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1.15rem;
+  }
+
+  .nom-media-cover {
+    aspect-ratio: 16 / 9;
+    min-height: 220px;
+    max-height: 300px;
+  }
+
+  .nomination-banner-media {
+    height: clamp(240px, 28vw, 360px);
+  }
+
+  .nominees-media-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+
+  .nominee-media-photo {
+    min-height: 260px;
+    max-height: 340px;
   }
 
   .welcome-content {
@@ -1244,34 +1465,16 @@ button.tg-auth-button {
   }
 }
 
-.nom-thumb-wrap {
-  overflow: hidden;
-  padding: 0;
+@media (min-width: 1100px) {
+  .noms-mobile-list {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .nominees-media-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
 }
 
-.nom-thumb-img,
-.nom-thumb-wrap img,
-.nom-thumb-wrap .auth-image-fallback {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.nomination-banner-media {
-  height: 160px;
-}
-
-.nomination-banner-art {
-  width: 100%;
-  height: 100%;
-}
-
-.nomination-banner-art img,
-.nomination-banner-art .auth-image-fallback {
-  width: 100%;
-  height: 160px;
-  object-fit: cover;
-}
 
 .nominee-pick-list {
   max-height: 280px;
@@ -1290,9 +1493,9 @@ button.tg-auth-button {
 }
 
 .nominee-pick-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
+  width: 56px;
+  height: 56px;
+  border-radius: 14px;
   overflow: hidden;
   flex-shrink: 0;
   border: 1px solid var(--line);
