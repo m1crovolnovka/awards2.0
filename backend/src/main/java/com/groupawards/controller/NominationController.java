@@ -30,4 +30,9 @@ public class NominationController {
     public void vote(@RequestBody VoteRequest request) {
         nominationService.castVote(SecurityUtils.currentUserId(), request);
     }
+
+    @DeleteMapping("/votes/{nominationId}")
+    public void cancelVote(@PathVariable Long nominationId) {
+        nominationService.cancelVote(SecurityUtils.currentUserId(), nominationId);
+    }
 }

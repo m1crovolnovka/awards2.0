@@ -51,24 +51,43 @@ export function NominationPage() {
 
   const selectedNominee = nomineesSorted.find((n) => n.id === selected) ?? null;
   const alreadyVoted = Boolean(item?.myVoteNomineeId);
+  const selectionChanged =
+    alreadyVoted && selected !== null && selected !== item?.myVoteNomineeId;
 
   if (status && !status.votingOpen) {
     return <SoonScreen announcementAt={status.announcementAt} onLogout={logout} />;
   }
 
   const submitVote = async () => {
-    if (!selected || alreadyVoted) return;
+    if (!selected) return;
     setSaving(true);
     setError('');
     try {
       await api.castVote(nominationId, selected);
       const refreshed = await api.getNomination(nominationId);
       setItem(refreshed);
+      setSelected(refreshed.myVoteNomineeId);
       setConfirmOpen(false);
       setShowSuccess(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось проголосовать');
       setConfirmOpen(false);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const onCancelVote = async () => {
+    setSaving(true);
+    setError('');
+    try {
+      await api.cancelVote(nominationId);
+      const refreshed = await api.getNomination(nominationId);
+      setItem(refreshed);
+      setSelected(null);
+      setShowSuccess(false);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Не удалось отменить голос');
     } finally {
       setSaving(false);
     }
@@ -99,7 +118,9 @@ export function NominationPage() {
                   <h1 className="section-title">{item.title}</h1>
                   {item.description && <p className="lead">{item.description}</p>}
                   <p className="nomination-hint">
-                    {alreadyVoted ? 'Вы уже проголосовали в этой номинации' : 'Выберите одного номинанта'}
+                    {alreadyVoted
+                      ? 'Голос учтён — можно изменить выбор или отменить'
+                      : 'Выберите одного номинанта'}
                   </p>
                 </div>
               </motion.div>
@@ -113,12 +134,11 @@ export function NominationPage() {
                       key={n.id}
                       type="button"
                       className={`nominee-mobile-row ${isSelected ? 'selected' : ''} ${dimmed ? 'dimmed' : ''}`}
-                      onClick={() => !alreadyVoted && setSelected(n.id)}
-                      disabled={alreadyVoted}
+                      onClick={() => setSelected(n.id)}
                       initial={{ opacity: 0, y: 14 }}
                       animate={{ opacity: 1, y: 0, scale: isSelected ? 1.02 : 1 }}
                       transition={{ delay: 0.05 + i * 0.04, type: 'spring', stiffness: 340, damping: 24 }}
-                      whileTap={alreadyVoted ? undefined : { scale: 0.985 }}
+                      whileTap={{ scale: 0.985 }}
                     >
                       <div className="nominee-avatar">
                         <AuthImage src={n.imageUrl} alt={n.name} />
@@ -139,13 +159,11 @@ export function NominationPage() {
                       <div className="nominee-meta">
                         <h3>{n.name}</h3>
                         <span className="nominee-hint">
-                          {alreadyVoted
-                            ? isSelected
-                              ? 'Ваш выбор'
-                              : ''
-                            : isSelected
-                              ? 'Выбран'
-                              : 'Нажмите, чтобы выбрать'}
+                          {isSelected
+                            ? alreadyVoted && !selectionChanged
+                              ? 'Ваш текущий голос'
+                              : 'Выбран'
+                            : 'Нажмите, чтобы выбрать'}
                         </span>
                       </div>
                     </motion.button>
@@ -163,14 +181,26 @@ export function NominationPage() {
         animate={{ y: 0 }}
         transition={{ delay: 0.2, type: 'spring', stiffness: 220, damping: 22 }}
       >
-        <button
-          className="btn btn-primary btn-full vote-cta"
-          type="button"
-          disabled={!selected || saving || alreadyVoted}
-          onClick={() => setConfirmOpen(true)}
-        >
-          {alreadyVoted ? 'Голос уже учтён' : saving ? 'Сохранение…' : 'Проголосовать'}
-        </button>
+        {!alreadyVoted || selectionChanged ? (
+          <button
+            className="btn btn-primary btn-full vote-cta"
+            type="button"
+            disabled={!selected || saving}
+            onClick={() => setConfirmOpen(true)}
+          >
+            {saving ? 'Сохранение…' : selectionChanged ? 'Изменить голос' : 'Проголосовать'}
+          </button>
+        ) : null}
+        {alreadyVoted && (
+          <button
+            className="btn btn-danger btn-full"
+            type="button"
+            disabled={saving}
+            onClick={() => void onCancelVote()}
+          >
+            {saving ? 'Отмена…' : 'Отменить голос'}
+          </button>
+        )}
         <button className="btn btn-ghost btn-full btn-compact" type="button" onClick={() => navigate('/vote')}>
           Назад
         </button>
@@ -179,7 +209,7 @@ export function NominationPage() {
       <Modal
         open={confirmOpen}
         onClose={() => setConfirmOpen(false)}
-        title="Подтвердить голос?"
+        title={selectionChanged ? 'Изменить голос?' : 'Подтвердить голос?'}
         footer={
           <>
             <button className="btn btn-primary" type="button" disabled={saving} onClick={() => void submitVote()}>

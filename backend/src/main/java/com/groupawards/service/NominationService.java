@@ -120,6 +120,14 @@ public class NominationService {
         }
     }
 
+    @Transactional
+    public void cancelVote(Long userId, Long nominationId) {
+        settingsService.requireVotingOpen();
+        Vote vote = voteRepository.findByUserIdAndNominationId(userId, nominationId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Голос не найден"));
+        voteRepository.delete(vote);
+    }
+
     @Transactional(readOnly = true)
     public List<NominationStats> adminStats() {
         boolean closed = !settingsService.get().isVotingOpen();

@@ -28,7 +28,8 @@ export type TelegramOidcCallback = {
 
 /**
  * New Telegram Login library button.
- * https://core.telegram.org/bots/telegram-login
+ * Callbacks are stored in refs so the script is NOT remounted on every parent render
+ * (remount mid-popup was a main cause of intermittent 401 / failed login).
  */
 export function TelegramLoginWidget({
   clientId,
@@ -41,24 +42,30 @@ export function TelegramLoginWidget({
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const successRef = useRef(false);
+  const inFlightRef = useRef(false);
+  const onSuccessRef = useRef(onSuccess);
+  const onErrorRef = useRef(onError);
+  onSuccessRef.current = onSuccess;
+  onErrorRef.current = onError;
 
   useEffect(() => {
     if (!clientId || !hostRef.current) return;
     successRef.current = false;
+    inFlightRef.current = false;
 
     const handleAuth = (data: TelegramOidcCallback) => {
       if (data?.id_token) {
+        if (inFlightRef.current) return;
+        inFlightRef.current = true;
         successRef.current = true;
-        onSuccess(data.id_token);
+        onSuccessRef.current(data.id_token);
         return;
       }
       if (data?.error) {
-        // User closed popup after success, or cancelled — never show these
         if (successRef.current || isSilentTelegramError(data.error)) {
           return;
         }
-        onError?.(data.error);
-        return;
+        onErrorRef.current?.(data.error);
       }
     };
 
@@ -70,7 +77,6 @@ export function TelegramLoginWidget({
     script.src = 'https://oauth.telegram.org/js/telegram-login.js?6';
     script.setAttribute('data-client-id', String(clientId));
     script.setAttribute('data-onauth', 'onTelegramOidcAuth(data)');
-    script.setAttribute('data-request-access', 'write');
     script.setAttribute('data-lang', 'ru');
 
     const button = document.createElement('button');
@@ -94,6 +100,7 @@ export function TelegramLoginWidget({
 
     const onClick = () => {
       successRef.current = false;
+      inFlightRef.current = false;
       if (window.Telegram?.Login?.auth) {
         window.Telegram.Login.auth(
           { client_id: clientId, scope: ['openid', 'profile'], lang: 'ru' },
@@ -107,9 +114,11 @@ export function TelegramLoginWidget({
 
     return () => {
       button.removeEventListener('click', onClick);
-      window.onTelegramOidcAuth = undefined;
+      if (window.onTelegramOidcAuth === handleAuth) {
+        window.onTelegramOidcAuth = undefined;
+      }
     };
-  }, [clientId, onSuccess, onError]);
+  }, [clientId]);
 
   return <div className="tg-official-widget" ref={hostRef} />;
 }

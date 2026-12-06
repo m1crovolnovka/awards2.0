@@ -52,6 +52,9 @@ export const getNomination = (id: number) => api<NominationCard>(`/api/nominatio
 export const castVote = (nominationId: number, nomineeId: number) =>
   api<void>('/api/votes', { method: 'POST', body: JSON.stringify({ nominationId, nomineeId }) });
 
+export const cancelVote = (nominationId: number) =>
+  api<void>(`/api/votes/${nominationId}`, { method: 'DELETE' });
+
 export const adminVotingStatus = () => api<VotingStatus>('/api/admin/voting-status');
 export const endVoting = (announcementAt?: string) => {
   const q = announcementAt ? `?announcementAt=${encodeURIComponent(announcementAt)}` : '';

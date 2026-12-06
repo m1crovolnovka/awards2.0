@@ -37,8 +37,12 @@ function resolveUrl(path: string): string {
 
 export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   const headers = new Headers(init.headers || {});
-  const isAuthRequest = path.startsWith('/api/auth/');
-  const token = isAuthRequest ? null : getToken();
+  // Only skip JWT on public login endpoints — NOT on /api/auth/me or admin credential change
+  const isPublicLogin =
+    path === '/api/auth/telegram' ||
+    path.startsWith('/api/auth/telegram/') ||
+    path === '/api/auth/admin/login';
+  const token = isPublicLogin ? null : getToken();
   if (token) headers.set('Authorization', `Bearer ${token}`);
   if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
@@ -51,7 +55,8 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     throw new NetworkError();
   }
 
-  if (res.status === 401) {
+  // Don't wipe session when public Telegram login itself returns 401
+  if (res.status === 401 && !isPublicLogin) {
     setToken(null);
   }
   if (!res.ok) {

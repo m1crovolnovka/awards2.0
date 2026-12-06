@@ -130,7 +130,7 @@ public class TelegramOidcService {
 
         JWTClaimsSet claims;
         try {
-            claims = jwtProcessor.process(idToken, null);
+            claims = processWithRetry(idToken);
         } catch (BadJOSEException | JOSEException | ParseException e) {
             log.warn("Telegram id_token verify failed (alg={}): {}", headerAlg, e.getMessage());
             throw new ApiException(
@@ -178,6 +178,22 @@ public class TelegramOidcService {
         String firstName = given != null ? given : (name != null ? name : username);
 
         return new VerifiedTelegramUser(telegramId, firstName, family, username, picture);
+    }
+
+    /** One retry — JWKS fetch from oauth.telegram.org can flake on cold starts. */
+    private JWTClaimsSet processWithRetry(String idToken)
+            throws BadJOSEException, JOSEException, ParseException {
+        try {
+            return jwtProcessor.process(idToken, null);
+        } catch (BadJOSEException | JOSEException e) {
+            log.warn("Telegram JWKS verify retry after: {}", e.getMessage());
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException ie) {
+                Thread.currentThread().interrupt();
+            }
+            return jwtProcessor.process(idToken, null);
+        }
     }
 
     private static String userFacingVerifyError(String alg) {
