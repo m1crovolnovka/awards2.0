@@ -6,20 +6,19 @@ import com.groupawards.repository.NominationRepository;
 import com.groupawards.repository.NomineeRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.awt.Color;
-import java.awt.Font;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.util.Set;
-import javax.imageio.ImageIO;
 
+/**
+ * Lightweight demo seed for empty DBs. Disabled by default in production
+ * (set app.demo-seed=true to enable). Avoids AWT image generation that
+ * spikes CPU on small containers.
+ */
 @Component
 @Order(3)
 @RequiredArgsConstructor
@@ -29,85 +28,70 @@ public class DemoDataBootstrap implements CommandLineRunner {
     private final NomineeRepository nomineeRepository;
     private final NominationRepository nominationRepository;
 
+    @Value("${app.demo-seed:false}")
+    private boolean demoSeed;
+
     @Override
     @Transactional
     public void run(String... args) {
+        if (!demoSeed) {
+            return;
+        }
         if (nominationRepository.count() > 0) {
             return;
         }
-        // Clear orphan nominees from failed earlier attempts so demo set is clean
-        if (nomineeRepository.count() > 0 && nominationRepository.count() == 0) {
+        if (nomineeRepository.count() > 0) {
             nomineeRepository.deleteAll();
         }
 
-        Nominee alex = saveNominee("Алекс", "Александр Иванов", new Color(225, 6, 0));
-        Nominee maria = saveNominee("Мария", "Мария Петрова", new Color(255, 135, 0));
-        Nominee denis = saveNominee("Денис", "Денис Козлов", new Color(42, 171, 238));
-        Nominee ira = saveNominee("Ира", "Ирина Смирнова", new Color(120, 80, 200));
-        Nominee max = saveNominee("Макс", "Максим Орлов", new Color(40, 180, 90));
-        Nominee katya = saveNominee("Катя", "Екатерина Волкова", new Color(230, 60, 120));
+        Nominee alex = saveNominee("Алекс", "Александр Иванов");
+        Nominee maria = saveNominee("Мария", "Мария Петрова");
+        Nominee denis = saveNominee("Денис", "Денис Козлов");
+        Nominee ira = saveNominee("Ира", "Ирина Смирнова");
+        Nominee max = saveNominee("Макс", "Максим Орлов");
+        Nominee katya = saveNominee("Катя", "Екатерина Волкова");
 
-        saveNomination(
-                "Гонщик года",
-                "Самый быстрый и решительный в учёбе и жизни",
-                new Color(14, 21, 36),
-                Set.of(alex, maria, denis, max)
-        );
-        saveNomination(
-                "Душа компании",
-                "Тот, без кого вечеринка не вечеринка",
-                new Color(30, 10, 20),
-                Set.of(maria, ira, katya, denis)
-        );
-        saveNomination(
-                "Мем лорд",
-                "Король чата и поставщик настроения",
-                new Color(20, 25, 40),
-                Set.of(alex, max, ira, katya)
-        );
+        saveNomination("Гонщик года", "Самый быстрый и решительный", Set.of(alex, maria, denis, max));
+        saveNomination("Душа компании", "Тот, без кого вечеринка не вечеринка", Set.of(maria, ira, katya, denis));
+        saveNomination("Мем лорд", "Король чата и поставщик настроения", Set.of(alex, max, ira, katya));
 
-        log.info("Seeded demo nominees and nominations");
+        log.info("Seeded demo nominees and nominations (lightweight, no AWT)");
     }
 
-    private Nominee saveNominee(String name, String reportName, Color color) {
-        Nominee n = Nominee.builder()
+    private Nominee saveNominee(String name, String reportName) {
+        return nomineeRepository.save(Nominee.builder()
                 .name(name)
                 .reportName(reportName)
-                .imageData(png(name, color, 400, 480))
+                .imageData(tinyPng())
                 .imageContentType("image/png")
-                .build();
-        return nomineeRepository.save(n);
+                .hasImage(true)
+                .build());
     }
 
-    private void saveNomination(String title, String description, Color color, Set<Nominee> nominees) {
-        Nomination nomination = Nomination.builder()
+    private void saveNomination(String title, String description, Set<Nominee> nominees) {
+        nominationRepository.save(Nomination.builder()
                 .title(title)
                 .description(description)
-                .imageData(png(title, color, 800, 450))
+                .imageData(tinyPng())
                 .imageContentType("image/png")
+                .hasImage(true)
                 .nominees(nominees)
-                .build();
-        nominationRepository.save(nomination);
+                .build());
     }
 
-    private byte[] png(String label, Color bg, int w, int h) {
-        try {
-            BufferedImage img = new BufferedImage(w, h, BufferedImage.TYPE_INT_RGB);
-            Graphics2D g = img.createGraphics();
-            g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-            g.setColor(bg);
-            g.fillRect(0, 0, w, h);
-            g.setColor(new Color(225, 6, 0));
-            g.fillRect(0, 0, 12, h);
-            g.setColor(Color.WHITE);
-            g.setFont(new Font("SansSerif", Font.BOLD, Math.max(28, w / 18)));
-            g.drawString(label.toUpperCase(), 36, h / 2);
-            g.dispose();
-            ByteArrayOutputStream out = new ByteArrayOutputStream();
-            ImageIO.write(img, "png", out);
-            return out.toByteArray();
-        } catch (Exception e) {
-            return new byte[0];
-        }
+    /** 1x1 transparent PNG — no AWT/CPU cost. */
+    private static byte[] tinyPng() {
+        // Precomputed minimal PNG
+        return new byte[]{
+                (byte) 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,
+                0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44, 0x52,
+                0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01,
+                0x08, 0x06, 0x00, 0x00, 0x00, 0x1F, 0x15, (byte) 0xC4,
+                (byte) 0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41,
+                0x54, 0x78, (byte) 0x9C, 0x63, 0x00, 0x01, 0x00, 0x00,
+                0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, (byte) 0xB4, 0x00,
+                0x00, 0x00, 0x00, 0x49, 0x45, 0x4E, 0x44, (byte) 0xAE,
+                0x42, 0x60, (byte) 0x82
+        };
     }
 }

@@ -26,10 +26,11 @@ import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Validates id_token from the new Telegram Login library (OIDC).
- * https://core.telegram.org/bots/telegram-login
+ * JWKS client is created lazily on first login — not at app startup.
  */
 @Service
 @Slf4j
@@ -41,7 +42,7 @@ public class TelegramOidcService {
 
     private final String clientId;
     private final TelegramAuthValidator telegramAuthValidator;
-    private final DefaultJWTProcessor<SecurityContext> jwtProcessor;
+    private final AtomicReference<DefaultJWTProcessor<SecurityContext>> jwtProcessor = new AtomicReference<>();
 
     public TelegramOidcService(
             @Value("${app.telegram.client-id:}") String clientId,
@@ -49,7 +50,22 @@ public class TelegramOidcService {
     ) {
         this.clientId = clientId == null ? "" : clientId.trim();
         this.telegramAuthValidator = telegramAuthValidator;
-        this.jwtProcessor = buildProcessor();
+    }
+
+    private DefaultJWTProcessor<SecurityContext> processor() {
+        DefaultJWTProcessor<SecurityContext> existing = jwtProcessor.get();
+        if (existing != null) {
+            return existing;
+        }
+        synchronized (this) {
+            existing = jwtProcessor.get();
+            if (existing != null) {
+                return existing;
+            }
+            DefaultJWTProcessor<SecurityContext> created = buildProcessor();
+            jwtProcessor.set(created);
+            return created;
+        }
     }
 
     private DefaultJWTProcessor<SecurityContext> buildProcessor() {
@@ -131,7 +147,7 @@ public class TelegramOidcService {
         JWTClaimsSet claims;
         try {
             claims = processWithRetry(idToken);
-        } catch (BadJOSEException | JOSEException | ParseException e) {
+        } catch (BadJOSEException | JOSEException | ParseException | IllegalStateException e) {
             log.warn("Telegram id_token verify failed (alg={}): {}", headerAlg, e.getMessage());
             throw new ApiException(
                     HttpStatus.UNAUTHORIZED,
@@ -180,11 +196,10 @@ public class TelegramOidcService {
         return new VerifiedTelegramUser(telegramId, firstName, family, username, picture);
     }
 
-    /** One retry — JWKS fetch from oauth.telegram.org can flake on cold starts. */
     private JWTClaimsSet processWithRetry(String idToken)
             throws BadJOSEException, JOSEException, ParseException {
         try {
-            return jwtProcessor.process(idToken, null);
+            return processor().process(idToken, null);
         } catch (BadJOSEException | JOSEException e) {
             log.warn("Telegram JWKS verify retry after: {}", e.getMessage());
             try {
@@ -192,7 +207,7 @@ public class TelegramOidcService {
             } catch (InterruptedException ie) {
                 Thread.currentThread().interrupt();
             }
-            return jwtProcessor.process(idToken, null);
+            return processor().process(idToken, null);
         }
     }
 

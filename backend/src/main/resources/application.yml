@@ -21,6 +21,8 @@ spring:
       max-request-size: 12MB
 
 app:
+  # Heavy AWT demo seed off by default (set DEMO_SEED=true only for local empty DB)
+  demo-seed: ${DEMO_SEED:false}
   jwt:
     secret: ${JWT_SECRET:ChangeThisSecretKeyToSomethingLongAndSecureAtLeast32Chars!}
     expiration-ms: 86400000
