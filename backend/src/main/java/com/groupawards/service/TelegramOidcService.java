@@ -38,7 +38,7 @@ public class TelegramOidcService {
 
     private static final String ISSUER = "https://oauth.telegram.org";
     private static final String JWKS = "https://oauth.telegram.org/.well-known/jwks.json";
-    private static final long CLOCK_SKEW_SECONDS = 300;
+    private static final long CLOCK_SKEW_SECONDS = 60;
 
     private final String clientId;
     private final TelegramAuthValidator telegramAuthValidator;
