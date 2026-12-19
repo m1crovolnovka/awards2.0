@@ -765,7 +765,7 @@ button.tg-auth-button {
   font-weight: 600;
 }
 
-/* Nomination detail — large cover */
+/* Nomination detail — full photo, any aspect ratio */
 .nomination-banner {
   border-radius: var(--radius-card);
   overflow: hidden;
@@ -776,35 +776,64 @@ button.tg-auth-button {
 }
 
 .nomination-banner-media {
-  height: clamp(180px, 42vw, 320px);
+  height: auto;
+  min-height: 0;
+  padding: clamp(0.65rem, 2.4vw, 1.1rem);
   background:
-    radial-gradient(ellipse at 70% 40%, rgba(255, 48, 79, 0.35), transparent 60%),
-    linear-gradient(135deg, #29345f, #171e3d);
-  display: grid;
-  place-items: center;
+    radial-gradient(ellipse at 50% 0%, rgba(255, 48, 79, 0.16), transparent 55%),
+    linear-gradient(180deg, #151c38, #0c1126);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
 }
 
 .nomination-banner-art {
   width: 100%;
-  height: 100%;
+  height: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .nomination-banner-img,
 .nomination-banner-art img,
 .nomination-banner-art .auth-image-fallback {
-  width: 100%;
-  height: 100%;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: min(68vh, 560px);
   object-fit: contain;
   object-position: center;
-  background: #0c1126;
   display: block;
+  margin: 0 auto;
+  border-radius: 14px;
+  background: #0a0f22;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+}
+
+.nomination-banner-art .auth-image-fallback {
+  width: min(100%, 420px);
+  min-height: 180px;
+}
+
+.nomination-banner-media .nom-media-fallback {
+  width: 100%;
+  min-height: 180px;
+  border-radius: 14px;
 }
 
 .nomination-banner-media .theme-icon {
   width: 64px;
   height: 64px;
   filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.35));
+}
+
+@media (max-width: 640px) {
+  .nomination-banner-img,
+  .nomination-banner-art img {
+    max-height: min(58vh, 420px);
+  }
 }
 
 .nomination-banner-body {
@@ -1570,7 +1599,13 @@ button.tg-auth-button {
   }
 
   .nomination-banner-media {
-    height: clamp(240px, 28vw, 360px);
+    height: auto;
+    padding: 1.15rem 1.25rem;
+  }
+
+  .nomination-banner-img,
+  .nomination-banner-art img {
+    max-height: min(72vh, 640px);
   }
 
   .nominees-media-grid {
