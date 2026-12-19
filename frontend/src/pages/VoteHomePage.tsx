@@ -85,11 +85,14 @@ export function VoteHomePage() {
         {error && <div className="error-banner">{error}</div>}
 
         <motion.div className="noms-mobile-list" variants={listVariants} initial="hidden" animate="show">
-          {items.map((n, i) => (
+          {items.map((n, i) => {
+            const votedId = n.myVoteNomineeId;
+            const votedNominee = votedId ? n.nominees.find((x) => x.id === votedId) : null;
+            return (
             <motion.article
               key={n.id}
               layoutId={`nom-card-${n.id}`}
-              className="nom-media-card"
+              className={`nom-media-card ${votedId ? 'nom-media-card--voted' : ''}`}
               variants={itemVariants}
               whileHover={{ scale: 1.012 }}
               whileTap={{ scale: 0.985 }}
@@ -113,12 +116,12 @@ export function VoteHomePage() {
                 <div className="nom-media-text">
                   <h2>{n.title}</h2>
                   {n.description && <p>{n.description}</p>}
-                  {n.myVoteNomineeId ? (
-                    <span className="voted-chip">Голос учтён</span>
-                  ) : (
-                    <span className="voted-chip" style={{ color: 'var(--cyan)', background: 'rgba(57,123,255,.15)' }}>
-                      Не проголосовал
+                  {votedId ? (
+                    <span className="voted-chip voted-chip--done">
+                      ✓ Вы проголосовали{votedNominee ? `: ${votedNominee.name}` : ''}
                     </span>
+                  ) : (
+                    <span className="voted-chip voted-chip--pending">Нажмите, чтобы выбрать номинанта</span>
                   )}
                 </div>
                 <span className="nom-chevron" aria-hidden>
@@ -126,7 +129,8 @@ export function VoteHomePage() {
                 </span>
               </div>
             </motion.article>
-          ))}
+          );
+          })}
           {items.length === 0 && !error && <div className="glass-card">Номинации ещё не добавлены.</div>}
         </motion.div>
       </main>

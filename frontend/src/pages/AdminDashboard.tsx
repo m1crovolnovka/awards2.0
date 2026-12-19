@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import * as api from '../api/endpoints';
 import type { AdminUserView } from '../api/endpoints';
 import { AuthImage } from '../components/AuthImage';
+import { ImageUploadPreview } from '../components/ImageUploadPreview';
+import { NomineePicker } from '../components/NomineePicker';
 import { Modal } from '../components/ui/Modal';
 import { useAuth } from '../hooks/AuthContext';
 import type { NominationCard, NominationStats, NomineeAdminView, VotingStatus } from '../types';
@@ -44,6 +47,20 @@ export function AdminDashboard() {
     confirmPassword: '',
   });
   const [credSaving, setCredSaving] = useState(false);
+  const [editNominee, setEditNominee] = useState<NomineeAdminView | null>(null);
+  const [editNomineeForm, setEditNomineeForm] = useState({
+    name: '',
+    reportName: '',
+    image: null as File | null,
+  });
+  const [editNomination, setEditNomination] = useState<NominationCard | null>(null);
+  const [editNominationForm, setEditNominationForm] = useState({
+    title: '',
+    description: '',
+    image: null as File | null,
+    nomineeIds: [] as number[],
+  });
+  const [editSaving, setEditSaving] = useState(false);
 
   const refresh = useCallback(async () => {
     setError('');
@@ -129,6 +146,62 @@ export function AdminDashboard() {
     }
   };
 
+  const openEditNominee = (n: NomineeAdminView) => {
+    setEditNominee(n);
+    setEditNomineeForm({ name: n.name, reportName: n.reportName, image: null });
+  };
+
+  const saveEditNominee = async () => {
+    if (!editNominee) return;
+    setEditSaving(true);
+    setError('');
+    try {
+      const form = new FormData();
+      form.append('name', editNomineeForm.name);
+      form.append('reportName', editNomineeForm.reportName);
+      if (editNomineeForm.image) form.append('image', editNomineeForm.image);
+      await api.updateNominee(editNominee.id, form);
+      setEditNominee(null);
+      await refresh();
+      flash('Номинант обновлён');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Ошибка');
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
+  const openEditNomination = (n: NominationCard) => {
+    setEditNomination(n);
+    setEditNominationForm({
+      title: n.title,
+      description: n.description || '',
+      image: null,
+      nomineeIds: n.nominees.map((x) => x.id),
+    });
+  };
+
+  const saveEditNomination = async () => {
+    if (!editNomination) return;
+    setEditSaving(true);
+    setError('');
+    try {
+      const form = new FormData();
+      form.append('title', editNominationForm.title);
+      form.append('description', editNominationForm.description);
+      form.append('nomineeIds', editNominationForm.nomineeIds.join(','));
+      if (editNominationForm.image) form.append('image', editNominationForm.image);
+      await api.updateNomination(editNomination.id, form);
+      setEditNomination(null);
+      await refresh();
+      flash('Номинация обновлена');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Ошибка');
+    } finally {
+      setEditSaving(false);
+    }
+  };
+
   const createNomination = async (e: FormEvent) => {
     e.preventDefault();
     const form = new FormData();
@@ -149,10 +222,12 @@ export function AdminDashboard() {
   const totalVotes = stats.reduce((sum, s) => sum + (s.totalVotes || 0), 0);
 
   return (
-    <div className="app-shell">
-      <header className="topbar">
+    <div className="app-shell admin-shell">
+      <header className="topbar admin-topbar">
         <div className="topbar-start">
-          <span className="f1-logo-mark">F1</span>
+          <Link to="/" className="f1-logo-mark topbar-home-link" aria-label="На главную">
+            F1
+          </Link>
           <div className="brand">
             <span className="brand-mark">Премия группы</span>
             <span className="brand-sub">Панель администратора</span>
@@ -331,16 +406,12 @@ export function AdminDashboard() {
                       required
                     />
                   </div>
-                  <div className="field">
-                    <label>Картинка</label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) =>
-                        setNomineeForm({ ...nomineeForm, image: e.target.files?.[0] || null })
-                      }
-                    />
-                  </div>
+                  <ImageUploadPreview
+                    label="Картинка"
+                    variant="avatar"
+                    file={nomineeForm.image}
+                    onChange={(image) => setNomineeForm({ ...nomineeForm, image })}
+                  />
                   <button className="btn btn-primary" type="submit">
                     Создать
                   </button>
@@ -356,18 +427,23 @@ export function AdminDashboard() {
                           report: {n.reportName}
                         </div>
                       </div>
-                      <button
-                        className="btn btn-danger"
-                        type="button"
-                        onClick={() =>
-                          void api
-                            .deleteNominee(n.id)
-                            .then(refresh)
-                            .catch((err) => setError(err instanceof Error ? err.message : 'Ошибка'))
-                        }
-                      >
-                        Удалить
-                      </button>
+                      <div className="table-item-actions">
+                        <button className="btn btn-ghost" type="button" onClick={() => openEditNominee(n)}>
+                          Изменить
+                        </button>
+                        <button
+                          className="btn btn-danger"
+                          type="button"
+                          onClick={() =>
+                            void api
+                              .deleteNominee(n.id)
+                              .then(refresh)
+                              .catch((err) => setError(err instanceof Error ? err.message : 'Ошибка'))
+                          }
+                        >
+                          Удалить
+                        </button>
+                      </div>
                     </div>
                   ))}
                 </div>
@@ -398,44 +474,17 @@ export function AdminDashboard() {
                       }
                     />
                   </div>
-                  <div className="field">
-                    <label>Картинка</label>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={(e) =>
-                        setNominationForm({ ...nominationForm, image: e.target.files?.[0] || null })
-                      }
-                    />
-                  </div>
-                  <div className="field">
-                    <label>Номинанты</label>
-                    <div className="checkbox-list nominee-pick-list">
-                      {nominees.map((n) => {
-                        const checked = nominationForm.nomineeIds.includes(n.id);
-                        return (
-                          <label key={n.id} className={`nominee-pick-row ${checked ? 'picked' : ''}`}>
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => {
-                                setNominationForm((prev) => ({
-                                  ...prev,
-                                  nomineeIds: checked
-                                    ? prev.nomineeIds.filter((id) => id !== n.id)
-                                    : [...prev.nomineeIds, n.id],
-                                }));
-                              }}
-                            />
-                            <span className="nominee-pick-avatar">
-                              <AuthImage src={n.imageUrl} alt={n.name} />
-                            </span>
-                            <span className="nominee-pick-name">{n.name}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <ImageUploadPreview
+                    label="Картинка"
+                    variant="cover"
+                    file={nominationForm.image}
+                    onChange={(image) => setNominationForm({ ...nominationForm, image })}
+                  />
+                  <NomineePicker
+                    nominees={nominees}
+                    selectedIds={nominationForm.nomineeIds}
+                    onChange={(nomineeIds) => setNominationForm((prev) => ({ ...prev, nomineeIds }))}
+                  />
                   <button className="btn btn-primary" type="submit">
                     Создать номинацию
                   </button>
@@ -452,18 +501,23 @@ export function AdminDashboard() {
                             Номинантов: {n.nominees.length}
                           </p>
                         </div>
-                        <button
-                          className="btn btn-danger"
-                          type="button"
-                          onClick={() =>
-                            void api
-                              .deleteNomination(n.id)
-                              .then(refresh)
-                              .catch((err) => setError(err instanceof Error ? err.message : 'Ошибка'))
-                          }
-                        >
-                          Удалить
-                        </button>
+                        <div className="actions" style={{ flexWrap: 'wrap' }}>
+                          <button className="btn btn-ghost" type="button" onClick={() => openEditNomination(n)}>
+                            Изменить
+                          </button>
+                          <button
+                            className="btn btn-danger"
+                            type="button"
+                            onClick={() =>
+                              void api
+                                .deleteNomination(n.id)
+                                .then(refresh)
+                                .catch((err) => setError(err instanceof Error ? err.message : 'Ошибка'))
+                            }
+                          >
+                            Удалить
+                          </button>
+                        </div>
                       </div>
                       <div className="nom-card-media">
                         <AuthImage src={n.imageUrl} alt={n.title} />
@@ -655,6 +709,107 @@ export function AdminDashboard() {
           </section>
         </div>
       </main>
+
+      <Modal
+        open={!!editNominee}
+        onClose={() => setEditNominee(null)}
+        title="Редактировать номинанта"
+        footer={
+          <>
+            <button
+              className="btn btn-primary"
+              type="button"
+              disabled={editSaving || !editNomineeForm.name || !editNomineeForm.reportName}
+              onClick={() => void saveEditNominee()}
+            >
+              {editSaving ? 'Сохранение…' : 'Сохранить'}
+            </button>
+            <button className="btn btn-ghost" type="button" onClick={() => setEditNominee(null)}>
+              Отмена
+            </button>
+          </>
+        }
+      >
+        <div className="field">
+          <label>Имя</label>
+          <input
+            value={editNomineeForm.name}
+            onChange={(e) => setEditNomineeForm({ ...editNomineeForm, name: e.target.value })}
+            required
+          />
+        </div>
+        <div className="field">
+          <label>Имя для отчёта</label>
+          <input
+            value={editNomineeForm.reportName}
+            onChange={(e) => setEditNomineeForm({ ...editNomineeForm, reportName: e.target.value })}
+            required
+          />
+        </div>
+        <ImageUploadPreview
+          label="Картинка"
+          variant="avatar"
+          file={editNomineeForm.image}
+          existingUrl={editNominee?.imageUrl}
+          onChange={(image) => setEditNomineeForm({ ...editNomineeForm, image })}
+        />
+      </Modal>
+
+      <Modal
+        open={!!editNomination}
+        onClose={() => setEditNomination(null)}
+        title="Редактировать номинацию"
+        footer={
+          <>
+            <button
+              className="btn btn-primary"
+              type="button"
+              disabled={
+                editSaving ||
+                !editNominationForm.title ||
+                editNominationForm.nomineeIds.length === 0
+              }
+              onClick={() => void saveEditNomination()}
+            >
+              {editSaving ? 'Сохранение…' : 'Сохранить'}
+            </button>
+            <button className="btn btn-ghost" type="button" onClick={() => setEditNomination(null)}>
+              Отмена
+            </button>
+          </>
+        }
+      >
+        <div className="field">
+          <label>Название</label>
+          <input
+            value={editNominationForm.title}
+            onChange={(e) => setEditNominationForm({ ...editNominationForm, title: e.target.value })}
+            required
+          />
+        </div>
+        <div className="field">
+          <label>Описание</label>
+          <textarea
+            rows={3}
+            value={editNominationForm.description}
+            onChange={(e) =>
+              setEditNominationForm({ ...editNominationForm, description: e.target.value })
+            }
+          />
+        </div>
+        <ImageUploadPreview
+          label="Картинка"
+          variant="cover"
+          file={editNominationForm.image}
+          existingUrl={editNomination?.imageUrl}
+          onChange={(image) => setEditNominationForm({ ...editNominationForm, image })}
+        />
+        <NomineePicker
+          nominees={nominees}
+          selectedIds={editNominationForm.nomineeIds}
+          onChange={(nomineeIds) => setEditNominationForm((prev) => ({ ...prev, nomineeIds }))}
+        />
+      </Modal>
 
       <Modal
         open={reportModalOpen}

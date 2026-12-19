@@ -127,6 +127,12 @@ img {
   flex-shrink: 0;
 }
 
+a.f1-logo-mark.topbar-home-link,
+a.topbar-home-link {
+  color: #fff;
+  text-decoration: none;
+}
+
 .brand {
   min-width: 0;
 }
@@ -573,6 +579,35 @@ button.tg-auth-button {
   box-shadow: 0 0 0 1px rgba(255, 48, 79, 0.25), var(--shadow-card);
 }
 
+.nom-media-card--voted {
+  border-color: rgba(64, 217, 154, 0.55);
+  background: linear-gradient(145deg, rgba(64, 217, 154, 0.12), var(--card));
+  box-shadow: 0 0 0 1px rgba(64, 217, 154, 0.28), var(--shadow-card);
+}
+
+.nom-media-card--voted:hover {
+  border-color: rgba(64, 217, 154, 0.75);
+  box-shadow: 0 0 0 1px rgba(64, 217, 154, 0.4), var(--shadow-card);
+}
+
+.nom-media-card--voted .nom-media-cover::after {
+  content: '✓';
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  display: grid;
+  place-content: center;
+  font-weight: 800;
+  font-size: 1rem;
+  background: rgba(64, 217, 154, 0.92);
+  color: #0a1628;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  z-index: 2;
+}
+
 .nom-media-cover {
   position: relative;
   width: 100%;
@@ -684,10 +719,21 @@ button.tg-auth-button {
   margin-top: 0.4rem;
   padding: 0.2rem 0.55rem;
   border-radius: 999px;
-  background: rgba(64, 217, 154, 0.15);
-  color: var(--ok);
   font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.35;
+}
+
+.voted-chip--done {
+  background: rgba(64, 217, 154, 0.2);
+  color: var(--ok);
+  border: 1px solid rgba(64, 217, 154, 0.35);
+}
+
+.voted-chip--pending {
+  background: rgba(57, 123, 255, 0.15);
+  color: var(--cyan);
+  border: 1px solid rgba(57, 123, 255, 0.25);
 }
 
 .nom-chevron {
@@ -1395,27 +1441,81 @@ button.tg-auth-button {
     grid-template-columns: 1fr;
   }
 
+  .admin-topbar {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .admin-topbar .topbar-end {
+    width: 100%;
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+  }
+
+  .admin-shell .page {
+    padding-left: 0.75rem;
+    padding-right: 0.75rem;
+  }
+
   .admin-nav {
     position: static;
     display: flex;
     gap: 0.35rem;
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
   }
 
   .admin-nav button {
     white-space: nowrap;
     flex: 0 0 auto;
+    font-size: 0.85rem;
+    padding: 0.65rem 0.75rem;
   }
 
-  .stats-row,
+  .stats-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .stats-row .actions {
+    width: 100%;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+
   .table-item {
     grid-template-columns: 56px 1fr;
   }
 
+  .table-item-actions,
   .table-item .actions,
   .table-item .btn {
     grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .nominee-picker-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .noms-rail .nom-card {
+    grid-template-columns: 1fr;
+  }
+
+  .noms-rail .nom-card-media {
+    order: -1;
+    min-height: 140px;
+  }
+
+  .modal-panel {
+    max-height: min(90dvh, 720px);
+    overflow: auto;
   }
 }
 
@@ -1510,6 +1610,96 @@ button.tg-auth-button {
 
 .nominee-pick-name {
   font-weight: 600;
+}
+
+.nominee-picker-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+}
+
+.nominee-picker-head label {
+  margin: 0;
+}
+
+.nominee-picker-count {
+  color: var(--text-2);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.nominee-picker-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+  align-items: center;
+}
+
+.nominee-picker-toolbar input[type='search'] {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+
+.table-item-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  justify-content: flex-end;
+}
+
+.image-upload-preview-frame {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--card-2);
+}
+
+.image-upload-preview--avatar .image-upload-preview-frame {
+  width: 120px;
+  height: 120px;
+}
+
+.image-upload-preview--cover .image-upload-preview-frame {
+  width: 100%;
+  max-width: 360px;
+  aspect-ratio: 16 / 10;
+}
+
+.image-upload-preview-img,
+.image-upload-preview-frame img,
+.image-upload-preview-frame .auth-image-fallback {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.image-upload-preview-placeholder {
+  width: 100%;
+  height: 100%;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  padding: 0.75rem;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.image-upload-preview-hint {
+  margin: 0.5rem 0 0.65rem;
+}
+
+.image-upload-btn {
+  display: inline-flex;
+  cursor: pointer;
+}
+
+.image-upload-clear {
+  margin-left: 0.5rem;
 }
 
 .user-row {

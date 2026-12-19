@@ -5,11 +5,14 @@ export function MobileTopBar({
   subtitle,
   backTo,
   backLabel = 'Назад',
+  homeTo = '/vote',
   right,
 }: {
   subtitle?: string;
   backTo?: string;
   backLabel?: string;
+  /** When there is no «back», the F1 mark links here (vote list by default). */
+  homeTo?: string;
   right?: ReactNode;
 }) {
   return (
@@ -20,7 +23,9 @@ export function MobileTopBar({
             ←
           </Link>
         ) : (
-          <span className="f1-logo-mark">F1</span>
+          <Link className="f1-logo-mark topbar-home-link" to={homeTo} aria-label="На главную">
+            F1
+          </Link>
         )}
         <div className="brand">
           <span className="brand-mark">Премия группы</span>

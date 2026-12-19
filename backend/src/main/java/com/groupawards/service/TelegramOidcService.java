@@ -2,35 +2,24 @@ package com.groupawards.service;
 
 import com.groupawards.util.ApiException;
 import com.groupawards.util.TelegramAuthValidator;
-import com.nimbusds.jose.JOSEException;
-import com.nimbusds.jose.JWSAlgorithm;
-import com.nimbusds.jose.jwk.source.JWKSource;
-import com.nimbusds.jose.jwk.source.JWKSourceBuilder;
-import com.nimbusds.jose.proc.BadJOSEException;
-import com.nimbusds.jose.proc.JWSKeySelector;
-import com.nimbusds.jose.proc.JWSVerificationKeySelector;
-import com.nimbusds.jose.proc.SecurityContext;
-import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
-import com.nimbusds.jwt.proc.DefaultJWTProcessor;
 import lombok.extern.slf4j.Slf4j;
-import org.bouncycastle.jce.provider.BouncyCastleProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.jwt.JwtException;
+import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.stereotype.Service;
 
-import java.net.URL;
-import java.security.Security;
-import java.text.ParseException;
 import java.time.Instant;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.atomic.AtomicReference;
 
 /**
  * Validates id_token from the new Telegram Login library (OIDC).
- * JWKS client is created lazily on first login — not at app startup.
+ * Uses Spring's NimbusJwtDecoder, which correctly fetches and parses the
+ * gzip-encoded JWKS from https://oauth.telegram.org/.well-known/jwks.json.
  */
 @Service
 @Slf4j
@@ -38,11 +27,11 @@ public class TelegramOidcService {
 
     private static final String ISSUER = "https://oauth.telegram.org";
     private static final String JWKS = "https://oauth.telegram.org/.well-known/jwks.json";
-    private static final long CLOCK_SKEW_SECONDS = 60;
+    private static final long CLOCK_SKEW_SECONDS = 300;
 
     private final String clientId;
     private final TelegramAuthValidator telegramAuthValidator;
-    private final AtomicReference<DefaultJWTProcessor<SecurityContext>> jwtProcessor = new AtomicReference<>();
+    private final NimbusJwtDecoder jwtDecoder;
 
     public TelegramOidcService(
             @Value("${app.telegram.client-id:}") String clientId,
@@ -50,55 +39,7 @@ public class TelegramOidcService {
     ) {
         this.clientId = clientId == null ? "" : clientId.trim();
         this.telegramAuthValidator = telegramAuthValidator;
-    }
-
-    private DefaultJWTProcessor<SecurityContext> processor() {
-        DefaultJWTProcessor<SecurityContext> existing = jwtProcessor.get();
-        if (existing != null) {
-            return existing;
-        }
-        synchronized (this) {
-            existing = jwtProcessor.get();
-            if (existing != null) {
-                return existing;
-            }
-            DefaultJWTProcessor<SecurityContext> created = buildProcessor();
-            jwtProcessor.set(created);
-            return created;
-        }
-    }
-
-    private DefaultJWTProcessor<SecurityContext> buildProcessor() {
-        if (Security.getProvider(BouncyCastleProvider.PROVIDER_NAME) == null) {
-            Security.addProvider(new BouncyCastleProvider());
-        }
-
-        try {
-            JWKSource<SecurityContext> jwkSource = JWKSourceBuilder
-                    .create(new URL(JWKS))
-                    .retrying(true)
-                    .build();
-
-            Set<JWSAlgorithm> algorithms = Set.of(
-                    JWSAlgorithm.RS256,
-                    JWSAlgorithm.RS384,
-                    JWSAlgorithm.RS512,
-                    JWSAlgorithm.ES256,
-                    JWSAlgorithm.ES384,
-                    JWSAlgorithm.ES512,
-                    JWSAlgorithm.ES256K,
-                    JWSAlgorithm.EdDSA
-            );
-
-            JWSKeySelector<SecurityContext> keySelector =
-                    new JWSVerificationKeySelector<>(algorithms, jwkSource);
-
-            DefaultJWTProcessor<SecurityContext> processor = new DefaultJWTProcessor<>();
-            processor.setJWSKeySelector(keySelector);
-            return processor;
-        } catch (Exception e) {
-            throw new IllegalStateException("Failed to init Telegram JWKS client", e);
-        }
+        this.jwtDecoder = NimbusJwtDecoder.withJwkSetUri(JWKS).build();
     }
 
     public boolean isConfigured() {
@@ -144,10 +85,10 @@ public class TelegramOidcService {
 
         String headerAlg = peekAlgorithm(idToken);
 
-        JWTClaimsSet claims;
+        Jwt jwt;
         try {
-            claims = processWithRetry(idToken);
-        } catch (BadJOSEException | JOSEException | ParseException | IllegalStateException e) {
+            jwt = jwtDecoder.decode(idToken);
+        } catch (JwtException e) {
             log.warn("Telegram id_token verify failed (alg={}): {}", headerAlg, e.getMessage());
             throw new ApiException(
                     HttpStatus.UNAUTHORIZED,
@@ -155,16 +96,16 @@ public class TelegramOidcService {
             );
         }
 
-        if (!issuerMatches(claims.getIssuer())) {
-            log.warn("Telegram OIDC: bad iss={}, alg={}", claims.getIssuer(), headerAlg);
+        if (!issuerMatches(jwt.getClaimAsString("iss"))) {
+            log.warn("Telegram OIDC: bad iss={}, alg={}", jwt.getClaimAsString("iss"), headerAlg);
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Неверный издатель токена (iss)");
         }
 
-        if (!audienceMatches(claims, acceptedAudiences)) {
+        if (!audienceMatches(jwt, acceptedAudiences)) {
             log.warn(
                     "Telegram OIDC: audience mismatch alg={}, tokenAud={}, expected={}",
                     headerAlg,
-                    claims.getAudience(),
+                    jwt.getAudience(),
                     acceptedAudiences
             );
             throw new ApiException(
@@ -175,40 +116,22 @@ public class TelegramOidcService {
             );
         }
 
-        validateExpiry(claims);
+        validateExpiry(jwt);
 
-        Long telegramId = asLong(claims.getClaim("id"));
+        Long telegramId = asLong(jwt.getClaim("id"));
         if (telegramId == null) {
             log.warn("Telegram OIDC: no id claim, alg={} — likely EdDSA/ES256K in BotFather", headerAlg);
-            throw new ApiException(
-                    HttpStatus.UNAUTHORIZED,
-                    "В токене нет id пользователя. В BotFather → Login Widget → Advanced выберите RS256 или ES256 (не EdDSA/ES256K)"
-            );
+            throw new ApiException(HttpStatus.UNAUTHORIZED, "В токене нет id пользователя. В BotFather → Login Widget → Advanced выберите RS256 или ES256 (не EdDSA/ES256K)");
         }
 
-        String given = stringClaim(claims, "given_name");
-        String family = stringClaim(claims, "family_name");
-        String name = stringClaim(claims, "name");
-        String username = stringClaim(claims, "preferred_username");
-        String picture = stringClaim(claims, "picture");
+        String given = stringClaim(jwt, "given_name");
+        String family = stringClaim(jwt, "family_name");
+        String name = stringClaim(jwt, "name");
+        String username = stringClaim(jwt, "preferred_username");
+        String picture = stringClaim(jwt, "picture");
         String firstName = given != null ? given : (name != null ? name : username);
 
         return new VerifiedTelegramUser(telegramId, firstName, family, username, picture);
-    }
-
-    private JWTClaimsSet processWithRetry(String idToken)
-            throws BadJOSEException, JOSEException, ParseException {
-        try {
-            return processor().process(idToken, null);
-        } catch (BadJOSEException | JOSEException e) {
-            log.warn("Telegram JWKS verify retry after: {}", e.getMessage());
-            try {
-                Thread.sleep(250);
-            } catch (InterruptedException ie) {
-                Thread.currentThread().interrupt();
-            }
-            return processor().process(idToken, null);
-        }
     }
 
     private static String userFacingVerifyError(String alg) {
@@ -237,24 +160,26 @@ public class TelegramOidcService {
         return ISSUER.equals(normalized);
     }
 
-    private static void validateExpiry(JWTClaimsSet claims) {
+    private static void validateExpiry(Jwt jwt) {
         Instant now = Instant.now();
-        if (claims.getExpirationTime() != null) {
-            Instant exp = claims.getExpirationTime().toInstant();
+        Object expClaim = jwt.getClaim("exp");
+        if (expClaim instanceof Number expNum) {
+            Instant exp = Instant.ofEpochSecond(expNum.longValue());
             if (now.isAfter(exp.plusSeconds(CLOCK_SKEW_SECONDS))) {
                 throw new ApiException(HttpStatus.UNAUTHORIZED, "Срок действия Telegram-токена истёк");
             }
         }
-        if (claims.getIssueTime() != null) {
-            Instant iat = claims.getIssueTime().toInstant();
+        Object iatClaim = jwt.getClaim("iat");
+        if (iatClaim instanceof Number iatNum) {
+            Instant iat = Instant.ofEpochSecond(iatNum.longValue());
             if (iat.isAfter(now.plusSeconds(CLOCK_SKEW_SECONDS))) {
-                throw new ApiException(HttpStatus.UNAUTHORIZED, "Некорректное время в Telegram-токене");
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "Некорректное время в Telegram-токена");
             }
         }
     }
 
-    private static boolean audienceMatches(JWTClaimsSet claims, Set<String> accepted) {
-        List<String> audiences = claims.getAudience();
+    private static boolean audienceMatches(Jwt jwt, Set<String> accepted) {
+        List<String> audiences = jwt.getAudience();
         if (audiences != null) {
             for (String aud : audiences) {
                 if (aud != null && accepted.contains(aud.trim())) {
@@ -262,7 +187,7 @@ public class TelegramOidcService {
                 }
             }
         }
-        Object audClaim = claims.getClaim("aud");
+        Object audClaim = jwt.getClaim("aud");
         if (audClaim != null) {
             String asString = String.valueOf(audClaim).trim();
             return accepted.contains(asString);
@@ -270,12 +195,9 @@ public class TelegramOidcService {
         return false;
     }
 
-    private static String stringClaim(JWTClaimsSet claims, String name) {
-        try {
-            return claims.getStringClaim(name);
-        } catch (ParseException e) {
-            return null;
-        }
+    private static String stringClaim(Jwt jwt, String name) {
+        Object value = jwt.getClaim(name);
+        return value == null ? null : String.valueOf(value);
     }
 
     private static Long asLong(Object value) {
