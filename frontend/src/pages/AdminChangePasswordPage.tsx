@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { Navigate } from 'react-router-dom';
 import * as api from '../api/endpoints';
+import { BrandHomeLink } from '../components/BrandHomeLink';
 import { useAuth } from '../hooks/AuthContext';
 
 export function AdminChangePasswordPage() {
@@ -29,10 +30,7 @@ export function AdminChangePasswordPage() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <div className="brand">
-          <span className="brand-mark">GROUP AWARDS</span>
-          <span className="brand-sub">Security</span>
-        </div>
+        <BrandHomeLink to="/" subtitle="Security" />
       </header>
       <main className="page" style={{ maxWidth: 520 }}>
         <h1 className="hero-title" style={{ fontSize: '2.4rem' }}>

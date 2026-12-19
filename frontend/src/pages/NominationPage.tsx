@@ -25,6 +25,7 @@ export function NominationPage() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [error, setError] = useState('');
   const [iconIndex, setIconIndex] = useState(0);
+  const [allNominations, setAllNominations] = useState<NominationCard[]>([]);
 
   useEffect(() => {
     void (async () => {
@@ -37,6 +38,8 @@ export function NominationPage() {
         setItem(n);
         setStatus(st);
         setSelected(n.myVoteNomineeId);
+        setAllNominations(list);
+        setShowSuccess(false);
         const idx = list.findIndex((x) => x.id === nominationId);
         setIconIndex(idx >= 0 ? idx : 0);
       } catch (e) {
@@ -54,6 +57,12 @@ export function NominationPage() {
   const alreadyVoted = Boolean(item?.myVoteNomineeId);
   const selectionChanged =
     alreadyVoted && selected !== null && selected !== item?.myVoteNomineeId;
+  const currentIndex = allNominations.findIndex((n) => n.id === nominationId);
+  const prevNomination = currentIndex > 0 ? allNominations[currentIndex - 1] : null;
+  const nextNomination =
+    currentIndex >= 0 && currentIndex < allNominations.length - 1
+      ? allNominations[currentIndex + 1]
+      : null;
 
   if (status && !status.votingOpen) {
     return <SoonScreen announcementAt={status.announcementAt} onLogout={logout} />;
@@ -180,6 +189,31 @@ export function NominationPage() {
                   );
                 })}
               </div>
+
+              <nav className="nom-pager" aria-label="Переход между номинациями">
+                {prevNomination ? (
+                  <button
+                    className="btn btn-ghost"
+                    type="button"
+                    onClick={() => navigate(`/vote/${prevNomination.id}`)}
+                  >
+                    ← {prevNomination.title}
+                  </button>
+                ) : (
+                  <span />
+                )}
+                {nextNomination ? (
+                  <button
+                    className="btn btn-ghost"
+                    type="button"
+                    onClick={() => navigate(`/vote/${nextNomination.id}`)}
+                  >
+                    {nextNomination.title} →
+                  </button>
+                ) : (
+                  <span />
+                )}
+              </nav>
             </motion.div>
           )}
         </AnimatePresence>
@@ -269,9 +303,30 @@ export function NominationPage() {
                 Спасибо за ваш голос!
               </motion.h2>
               <p>Ваш выбор учтён</p>
-              <Link className="btn btn-primary btn-full" to="/vote" onClick={() => setShowSuccess(false)}>
-                На главную
-              </Link>
+              <div className="vote-success-actions">
+                <button
+                  className="btn btn-primary btn-full"
+                  type="button"
+                  onClick={() => setShowSuccess(false)}
+                >
+                  Остаться на странице
+                </button>
+                <Link className="btn btn-ghost btn-full" to="/vote" onClick={() => setShowSuccess(false)}>
+                  На главную
+                </Link>
+                {nextNomination && (
+                  <button
+                    className="btn btn-ghost btn-full"
+                    type="button"
+                    onClick={() => {
+                      setShowSuccess(false);
+                      navigate(`/vote/${nextNomination.id}`);
+                    }}
+                  >
+                    Следующая номинация
+                  </button>
+                )}
+              </div>
             </motion.div>
           </motion.div>
         )}

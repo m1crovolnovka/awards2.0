@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react';
 import { Link, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import * as api from '../api/endpoints';
+import { BrandHomeLink } from '../components/BrandHomeLink';
 import { useAuth } from '../hooks/AuthContext';
 
 export function AdminLoginPage() {
@@ -34,11 +35,7 @@ export function AdminLoginPage() {
     <div className="landing landing-welcome">
       <header className="topbar">
         <div className="topbar-start">
-          <span className="f1-logo-mark">F1</span>
-          <div className="brand">
-            <span className="brand-mark">Премия группы</span>
-            <span className="brand-sub">Race Control</span>
-          </div>
+          <BrandHomeLink to="/" subtitle="Race Control" />
         </div>
         <Link className="admin-link" to="/">
           Назад

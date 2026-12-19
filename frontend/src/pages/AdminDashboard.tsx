@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { Link } from 'react-router-dom';
+import { BrandHomeLink } from '../components/BrandHomeLink';
 import * as api from '../api/endpoints';
 import type { AdminUserView } from '../api/endpoints';
 import { AuthImage } from '../components/AuthImage';
@@ -225,13 +225,7 @@ export function AdminDashboard() {
     <div className="app-shell admin-shell">
       <header className="topbar admin-topbar">
         <div className="topbar-start">
-          <Link to="/" className="f1-logo-mark topbar-home-link" aria-label="На главную">
-            F1
-          </Link>
-          <div className="brand">
-            <span className="brand-mark">Премия группы</span>
-            <span className="brand-sub">Панель администратора</span>
-          </div>
+          <BrandHomeLink to="/" subtitle="Панель администратора" />
         </div>
         <div className="actions topbar-end">
           <span className={`status-pill ${status?.votingOpen ? 'open' : 'closed'}`}>

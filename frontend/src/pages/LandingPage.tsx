@@ -3,6 +3,7 @@ import { Link, Navigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import * as api from '../api/endpoints';
 import { NetworkError } from '../api/client';
+import { BrandHomeLink } from '../components/BrandHomeLink';
 import { TelegramLoginWidget } from '../components/TelegramLoginWidget';
 import { CheckeredStrip, FloatingOrbs } from '../components/f1/CheckeredStrip';
 import { EasterEggs } from '../components/fx/EasterEggs';
@@ -97,11 +98,7 @@ export function LandingPage() {
       <EasterEggs />
       <header className="topbar mobile-topbar">
         <motion.div className="topbar-start" initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}>
-          <span className="f1-logo-mark">F1</span>
-          <div className="brand">
-            <span className="brand-mark">Премия группы</span>
-            <span className="brand-sub">Season Finale</span>
-          </div>
+          <BrandHomeLink to="/" subtitle="Season Finale" />
         </motion.div>
         <Link className="admin-link" to="/admin/login">
           Admin
