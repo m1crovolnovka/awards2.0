@@ -31,4 +31,10 @@ public class GlobalExceptionHandler {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                 .body(Map.of("error", ex.getMessage() != null ? ex.getMessage() : "Internal error"));
     }
+
+    @ExceptionHandler(OutOfMemoryError.class)
+    public ResponseEntity<Map<String, String>> handleOom(OutOfMemoryError ex) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(Map.of("error", "Сервер перегружен при обработке изображения. Попробуйте сохранить ещё раз."));
+    }
 }

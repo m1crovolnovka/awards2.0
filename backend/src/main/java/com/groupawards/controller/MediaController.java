@@ -1,5 +1,6 @@
 package com.groupawards.controller;
 
+import com.groupawards.service.ImageStorageService;
 import com.groupawards.service.NominationService;
 import com.groupawards.service.NomineeService;
 import lombok.RequiredArgsConstructor;
@@ -21,21 +22,19 @@ public class MediaController {
 
     @GetMapping("/nominations/{id}/image")
     public ResponseEntity<byte[]> nominationImage(@PathVariable Long id) {
-        byte[] data = nominationService.getImage(id);
-        String type = nominationService.getImageContentType(id);
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=3600")
-                .contentType(MediaType.parseMediaType(type != null ? type : "image/jpeg"))
-                .body(data);
+        return imageResponse(nominationService.getImage(id));
     }
 
     @GetMapping("/nominees/{id}/image")
     public ResponseEntity<byte[]> nomineeImage(@PathVariable Long id) {
-        byte[] data = nomineeService.getImage(id);
-        String type = nomineeService.getImageContentType(id);
+        return imageResponse(nomineeService.getImage(id));
+    }
+
+    private static ResponseEntity<byte[]> imageResponse(ImageStorageService.StoredImage image) {
+        String type = image.contentType() != null ? image.contentType() : "image/jpeg";
         return ResponseEntity.ok()
                 .header(HttpHeaders.CACHE_CONTROL, "private, max-age=3600")
-                .contentType(MediaType.parseMediaType(type != null ? type : "image/jpeg"))
-                .body(data);
+                .contentType(MediaType.parseMediaType(type))
+                .body(image.data());
     }
 }

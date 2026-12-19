@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import { AuthImage } from './AuthImage';
+import { compressImageFile } from '../utils/compressImage';
 
 type Variant = 'avatar' | 'cover';
 
@@ -50,7 +51,15 @@ export function ImageUploadPreview({
             type="file"
             accept="image/*"
             hidden
-            onChange={(e) => onChange(e.target.files?.[0] || null)}
+            onChange={(e) => {
+              const picked = e.target.files?.[0] || null;
+              e.target.value = '';
+              if (!picked) {
+                onChange(null);
+                return;
+              }
+              void compressImageFile(picked).then(onChange);
+            }}
           />
         </label>
         {file && (

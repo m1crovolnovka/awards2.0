@@ -13,7 +13,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.util.List;
 
 @Service
@@ -23,6 +22,7 @@ public class NomineeService {
     private final NomineeRepository nomineeRepository;
     private final VoteRepository voteRepository;
     private final NominationRepository nominationRepository;
+    private final ImageStorageService imageStorageService;
 
     @Transactional(readOnly = true)
     public List<NomineeAdminView> listAll() {
@@ -37,8 +37,9 @@ public class NomineeService {
                 .name(name.trim())
                 .reportName(reportName.trim())
                 .build();
+        nominee = nomineeRepository.save(nominee);
         applyImage(nominee, image);
-        return toAdminView(nomineeRepository.save(nominee));
+        return toAdminView(nominee);
     }
 
     @Transactional
@@ -51,10 +52,9 @@ public class NomineeService {
         if (reportName != null && !reportName.isBlank()) {
             nominee.setReportName(reportName.trim());
         }
-        if (image != null && !image.isEmpty()) {
-            applyImage(nominee, image);
-        }
-        return toAdminView(nomineeRepository.save(nominee));
+        nominee = nomineeRepository.save(nominee);
+        applyImage(nominee, image);
+        return toAdminView(nominee);
     }
 
     @Transactional
@@ -79,30 +79,26 @@ public class NomineeService {
     }
 
     @Transactional(readOnly = true)
-    public byte[] getImage(Long id) {
-        Nominee n = getEntity(id);
-        if (n.getImageData() == null) {
+    public ImageStorageService.StoredImage getImage(Long id) {
+        if (!nomineeRepository.existsById(id)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Nominee not found");
+        }
+        ImageStorageService.StoredImage image = imageStorageService.loadNomineeImage(id);
+        if (image == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Image not found");
         }
-        return n.getImageData();
-    }
-
-    @Transactional(readOnly = true)
-    public String getImageContentType(Long id) {
-        return getEntity(id).getImageContentType();
+        return image;
     }
 
     private void applyImage(Nominee nominee, MultipartFile image) {
-        if (image == null || image.isEmpty()) {
+        ImageStorageService.StoredImage stored = imageStorageService.prepare(image);
+        if (stored == null) {
             return;
         }
-        try {
-            nominee.setImageData(image.getBytes());
-            nominee.setImageContentType(image.getContentType() != null ? image.getContentType() : "image/jpeg");
-            nominee.setHasImage(true);
-        } catch (IOException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Failed to read image");
-        }
+        imageStorageService.saveNomineeImage(nominee.getId(), stored);
+        nominee.setImageContentType(stored.contentType());
+        nominee.setHasImage(true);
+        nomineeRepository.save(nominee);
     }
 
     private NomineeAdminView toAdminView(Nominee n) {

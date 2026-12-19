@@ -20,7 +20,7 @@ public class TelegramOidcServiceTest {
         logger.setLevel(Level.WARN);
 
         TelegramAuthValidator validator = new TelegramAuthValidator("9209156418:TEST", 86400, true);
-        TelegramOidcService service = new TelegramOidcService("9209156418", validator);
+        TelegramOidcService service = new TelegramOidcService("9209156418", validator, new TelegramJwksService());
 
         String fakeJwt = "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJodHRwczovL29hdXRoLnRlbGVncmFtLm9yZyIsImF1ZCI6IjkyMDkxNTY0MTgiLCJpZCI6MTIzNDU2LCJpYXQiOjE3OTc2MjU1MTYsImV4cCI6MTc5NzYyOTExNiwibmFtZSI6IlRlc3QgVXNlciIsInByZWZlcnJlZF91c2VybmFtZSI6InRlc3R1c2VyIn0.VGtzRWw3Ly9QUjhMM3RLZnFIcW5yeW5RWXZNTTlmZXNUZFhraTl0SmwzcGNKdGsxSGVmN1ZzSjJuT0hUWmplNEpxb0V5YlpZSWMzcWFsRXpNdHJwSUE9PQ";
         try {

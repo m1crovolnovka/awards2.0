@@ -21,8 +21,19 @@ public class ByteaSchemaFixer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        ensureByteaColumn("nominations");
+        ensureByteaColumn("nominees");
         fixColumn("nominations", "image_data");
         fixColumn("nominees", "image_data");
+    }
+
+    private void ensureByteaColumn(String table) {
+        try {
+            jdbc.execute("ALTER TABLE " + table + " ADD COLUMN IF NOT EXISTS image_data BYTEA");
+            jdbc.execute("ALTER TABLE " + table + " ADD COLUMN IF NOT EXISTS image_content_type VARCHAR(255)");
+        } catch (Exception e) {
+            log.warn("Could not ensure {}.image_data: {}", table, e.getMessage());
+        }
     }
 
     private void fixColumn(String table, String column) {

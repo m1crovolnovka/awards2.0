@@ -2,8 +2,6 @@ package com.groupawards.entity;
 
 import jakarta.persistence.*;
 import lombok.*;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.HashSet;
@@ -28,14 +26,9 @@ public class Nomination {
     @Column(length = 4000)
     private String description;
 
-    @JdbcTypeCode(SqlTypes.BINARY)
-    @Column(columnDefinition = "BYTEA")
-    @Basic(fetch = FetchType.LAZY)
-    private byte[] imageData;
-
+    /** Image bytes live in BYTEA and are read/written only via ImageStorageService. */
     private String imageContentType;
 
-    /** Avoid touching lazy BYTEA when building API cards. */
     @Column(nullable = false)
     @Builder.Default
     private boolean hasImage = false;

@@ -10,7 +10,23 @@ import { useAuth } from '../hooks/AuthContext';
 import { useBackendStatus } from '../hooks/BackendStatus';
 import { OfflinePage } from './ErrorPages';
 import { toUserFriendlyAuthError } from '../utils/telegramErrors';
-import type { PublicConfig } from '../types';
+import type { AuthResponse, PublicConfig } from '../types';
+
+async function loginWithRetry(idToken: string): Promise<AuthResponse> {
+  try {
+    return await api.loginTelegramOidc(idToken);
+  } catch (first) {
+    const message = first instanceof Error ? first.message.toLowerCase() : '';
+    const transient =
+      first instanceof NetworkError ||
+      message.includes('jwks') ||
+      message.includes('ещё раз') ||
+      message.includes('временно');
+    if (!transient) throw first;
+    await new Promise((r) => window.setTimeout(r, 700));
+    return api.loginTelegramOidc(idToken);
+  }
+}
 
 export function LandingPage() {
   const { user, loginWithToken } = useAuth();
@@ -44,7 +60,7 @@ export function LandingPage() {
       setLoading(true);
       setError('');
       try {
-        const res = await api.loginTelegramOidc(idToken);
+        const res = await loginWithRetry(idToken);
         loginWithToken(res);
       } catch (e) {
         showError(e instanceof Error ? e.message : '');

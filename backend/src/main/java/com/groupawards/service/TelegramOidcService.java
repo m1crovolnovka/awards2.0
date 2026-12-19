@@ -2,7 +2,12 @@ package com.groupawards.service;
 
 import com.groupawards.util.ApiException;
 import com.groupawards.util.TelegramAuthValidator;
+import com.nimbusds.jose.JWSAlgorithm;
+import com.nimbusds.jose.jwk.source.JWKSource;
+import com.nimbusds.jose.proc.JWSVerificationKeySelector;
+import com.nimbusds.jose.proc.SecurityContext;
 import com.nimbusds.jwt.SignedJWT;
+import com.nimbusds.jwt.proc.DefaultJWTProcessor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
@@ -18,28 +23,46 @@ import java.util.Set;
 
 /**
  * Validates id_token from the new Telegram Login library (OIDC).
- * Uses Spring's NimbusJwtDecoder, which correctly fetches and parses the
- * gzip-encoded JWKS from https://oauth.telegram.org/.well-known/jwks.json.
+ * Keys are loaded by {@link TelegramJwksService}, which decompresses gzip JWKS
+ * responses that otherwise make Nimbus fail with "Malformed Jwk set".
  */
 @Service
 @Slf4j
 public class TelegramOidcService {
 
     private static final String ISSUER = "https://oauth.telegram.org";
-    private static final String JWKS = "https://oauth.telegram.org/.well-known/jwks.json";
     private static final long CLOCK_SKEW_SECONDS = 300;
 
     private final String clientId;
     private final TelegramAuthValidator telegramAuthValidator;
+    private final TelegramJwksService jwksService;
     private final NimbusJwtDecoder jwtDecoder;
 
     public TelegramOidcService(
             @Value("${app.telegram.client-id:}") String clientId,
-            TelegramAuthValidator telegramAuthValidator
+            TelegramAuthValidator telegramAuthValidator,
+            TelegramJwksService jwksService
     ) {
         this.clientId = clientId == null ? "" : clientId.trim();
         this.telegramAuthValidator = telegramAuthValidator;
-        this.jwtDecoder = NimbusJwtDecoder.withJwkSetUri(JWKS).build();
+        this.jwksService = jwksService;
+        this.jwtDecoder = buildDecoder(jwksService);
+    }
+
+    private static NimbusJwtDecoder buildDecoder(TelegramJwksService jwksService) {
+        JWKSource<SecurityContext> jwkSource = (selector, context) -> {
+            var matches = selector.select(jwksService.current());
+            if (matches.isEmpty()) {
+                matches = selector.select(jwksService.refresh());
+            }
+            return matches;
+        };
+        DefaultJWTProcessor<SecurityContext> processor = new DefaultJWTProcessor<>();
+        processor.setJWSKeySelector(new JWSVerificationKeySelector<>(
+                Set.of(JWSAlgorithm.RS256, JWSAlgorithm.ES256),
+                jwkSource
+        ));
+        return new NimbusJwtDecoder(processor);
     }
 
     public boolean isConfigured() {
@@ -87,12 +110,18 @@ public class TelegramOidcService {
 
         Jwt jwt;
         try {
-            jwt = jwtDecoder.decode(idToken);
+            jwt = decodeWithRetry(idToken);
         } catch (JwtException e) {
             log.warn("Telegram id_token verify failed (alg={}): {}", headerAlg, e.getMessage());
             throw new ApiException(
                     HttpStatus.UNAUTHORIZED,
-                    userFacingVerifyError(headerAlg)
+                    userFacingVerifyError(headerAlg, e.getMessage())
+            );
+        } catch (IllegalStateException e) {
+            log.warn("Telegram JWKS unavailable: {}", e.getMessage());
+            throw new ApiException(
+                    HttpStatus.SERVICE_UNAVAILABLE,
+                    "Не удалось проверить вход Telegram. Попробуйте ещё раз через несколько секунд."
             );
         }
 
@@ -134,9 +163,25 @@ public class TelegramOidcService {
         return new VerifiedTelegramUser(telegramId, firstName, family, username, picture);
     }
 
-    private static String userFacingVerifyError(String alg) {
+    private Jwt decodeWithRetry(String idToken) {
+        try {
+            return jwtDecoder.decode(idToken);
+        } catch (JwtException first) {
+            String msg = first.getMessage() != null ? first.getMessage() : "";
+            if (msg.contains("Malformed Jwk") || msg.contains("JWK") || msg.contains("JWKS")) {
+                jwksService.refresh();
+                return jwtDecoder.decode(idToken);
+            }
+            throw first;
+        }
+    }
+
+    private static String userFacingVerifyError(String alg, String detail) {
         if (alg != null && (alg.equalsIgnoreCase("ES256K") || alg.equalsIgnoreCase("EdDSA"))) {
             return "Алгоритм " + alg + " в BotFather: переключите на RS256 (Advanced в Login Widget)";
+        }
+        if (detail != null && (detail.contains("Malformed Jwk") || detail.contains("JWKS"))) {
+            return "Не удалось проверить вход Telegram. Попробуйте ещё раз через несколько секунд.";
         }
         return "Токен Telegram отклонён (проверьте OIDC в BotFather, Allowed URLs и алгоритм RS256)";
     }
@@ -173,7 +218,7 @@ public class TelegramOidcService {
         if (iatClaim instanceof Number iatNum) {
             Instant iat = Instant.ofEpochSecond(iatNum.longValue());
             if (iat.isAfter(now.plusSeconds(CLOCK_SKEW_SECONDS))) {
-                throw new ApiException(HttpStatus.UNAUTHORIZED, "Некорректное время в Telegram-токена");
+                throw new ApiException(HttpStatus.UNAUTHORIZED, "Некорректное время в Telegram-токене");
             }
         }
     }

@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
-import java.io.IOException;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -28,6 +27,7 @@ public class NominationService {
     private final AppUserRepository appUserRepository;
     private final NomineeService nomineeService;
     private final SettingsService settingsService;
+    private final ImageStorageService imageStorageService;
 
     @Transactional(readOnly = true)
     public List<NominationCard> listForUser(Long userId) {
@@ -57,9 +57,9 @@ public class NominationService {
                 .title(title.trim())
                 .description(description != null ? description.trim() : "")
                 .build();
-        applyImage(nomination, image);
         attachNominees(nomination, nomineeIds);
         nomination = nominationRepository.save(nomination);
+        applyImage(nomination, image);
         return toCard(nominationRepository.findByIdWithNominees(nomination.getId()).orElse(nomination), null, true);
     }
 
@@ -171,20 +171,15 @@ public class NominationService {
     }
 
     @Transactional(readOnly = true)
-    public byte[] getImage(Long id) {
-        Nomination n = nominationRepository.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Nomination not found"));
-        if (n.getImageData() == null) {
+    public ImageStorageService.StoredImage getImage(Long id) {
+        if (!nominationRepository.existsById(id)) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "Nomination not found");
+        }
+        ImageStorageService.StoredImage image = imageStorageService.loadNominationImage(id);
+        if (image == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "Image not found");
         }
-        return n.getImageData();
-    }
-
-    @Transactional(readOnly = true)
-    public String getImageContentType(Long id) {
-        return nominationRepository.findById(id)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Nomination not found"))
-                .getImageContentType();
+        return image;
     }
 
     private NominationStats buildStats(Nomination n, boolean includeBreakdown) {
@@ -232,16 +227,14 @@ public class NominationService {
     }
 
     private void applyImage(Nomination nomination, MultipartFile image) {
-        if (image == null || image.isEmpty()) {
+        ImageStorageService.StoredImage stored = imageStorageService.prepare(image);
+        if (stored == null) {
             return;
         }
-        try {
-            nomination.setImageData(image.getBytes());
-            nomination.setImageContentType(image.getContentType() != null ? image.getContentType() : "image/jpeg");
-            nomination.setHasImage(true);
-        } catch (IOException e) {
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Failed to read image");
-        }
+        imageStorageService.saveNominationImage(nomination.getId(), stored);
+        nomination.setImageContentType(stored.contentType());
+        nomination.setHasImage(true);
+        nominationRepository.save(nomination);
     }
 
     private NominationCard toCard(Nomination n, Long myVoteNomineeId, boolean votingOpen) {

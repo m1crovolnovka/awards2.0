@@ -35,6 +35,9 @@ export function toUserFriendlyAuthError(message: string | null | undefined): str
   if (lower.includes('network') || lower.includes('unreachable')) {
     return 'Сервер временно недоступен. Попробуйте ещё раз.';
   }
+  if (lower.includes('jwks') || (lower.includes('telegram') && lower.includes('ещё раз'))) {
+    return 'Не удалось проверить вход Telegram. Нажмите кнопку ещё раз.';
+  }
   if (lower.includes('id_token') || lower.includes('invalid telegram')) {
     return null;
   }

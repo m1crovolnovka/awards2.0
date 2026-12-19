@@ -4,6 +4,7 @@ import com.groupawards.entity.Nomination;
 import com.groupawards.entity.Nominee;
 import com.groupawards.repository.NominationRepository;
 import com.groupawards.repository.NomineeRepository;
+import com.groupawards.service.ImageStorageService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -27,6 +28,7 @@ public class DemoDataBootstrap implements CommandLineRunner {
 
     private final NomineeRepository nomineeRepository;
     private final NominationRepository nominationRepository;
+    private final ImageStorageService imageStorageService;
 
     @Value("${app.demo-seed:false}")
     private boolean demoSeed;
@@ -59,24 +61,31 @@ public class DemoDataBootstrap implements CommandLineRunner {
     }
 
     private Nominee saveNominee(String name, String reportName) {
-        return nomineeRepository.save(Nominee.builder()
+        Nominee nominee = nomineeRepository.save(Nominee.builder()
                 .name(name)
                 .reportName(reportName)
-                .imageData(tinyPng())
                 .imageContentType("image/png")
                 .hasImage(true)
                 .build());
+        imageStorageService.saveNomineeImage(
+                nominee.getId(),
+                new ImageStorageService.StoredImage(tinyPng(), "image/png")
+        );
+        return nominee;
     }
 
     private void saveNomination(String title, String description, Set<Nominee> nominees) {
-        nominationRepository.save(Nomination.builder()
+        Nomination nomination = nominationRepository.save(Nomination.builder()
                 .title(title)
                 .description(description)
-                .imageData(tinyPng())
                 .imageContentType("image/png")
                 .hasImage(true)
                 .nominees(nominees)
                 .build());
+        imageStorageService.saveNominationImage(
+                nomination.getId(),
+                new ImageStorageService.StoredImage(tinyPng(), "image/png")
+        );
     }
 
     /** 1x1 transparent PNG — no AWT/CPU cost. */
