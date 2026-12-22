@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -95,9 +96,11 @@ public class NomineeService {
         if (stored == null) {
             return;
         }
+        Instant touched = Instant.now();
         imageStorageService.saveNomineeImage(nominee.getId(), stored);
         nominee.setImageContentType(stored.contentType());
         nominee.setHasImage(true);
+        nominee.setImageUpdatedAt(touched);
         nomineeRepository.save(nominee);
     }
 
@@ -106,7 +109,11 @@ public class NomineeService {
                 n.getId(),
                 n.getName(),
                 n.getReportName(),
-                n.isHasImage() ? "/api/media/nominees/" + n.getId() + "/image" : null
+                n.isHasImage()
+                        ? ImageStorageService.mediaUrl(
+                                "/api/media/nominees/" + n.getId() + "/image",
+                                n.getImageUpdatedAt())
+                        : null
         );
     }
 }

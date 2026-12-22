@@ -33,6 +33,9 @@ public class Nomination {
     @Builder.Default
     private boolean hasImage = false;
 
+    /** Bumped when image bytes change — used as cache-buster in media URLs. */
+    private Instant imageUpdatedAt;
+
     /** Explicit winner when admin resolves a tie (or confirms sole winner). */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "winner_nominee_id")

@@ -32,6 +32,9 @@ public class Nominee {
     @Builder.Default
     private boolean hasImage = false;
 
+    /** Bumped when image bytes change — used as cache-buster in media URLs. */
+    private Instant imageUpdatedAt;
+
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
 

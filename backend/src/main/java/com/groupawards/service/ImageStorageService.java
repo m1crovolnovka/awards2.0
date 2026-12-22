@@ -18,6 +18,8 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.Iterator;
 
 /**
@@ -81,12 +83,20 @@ public class ImageStorageService {
     }
 
     private void save(String table, long id, StoredImage image) {
+        Timestamp now = Timestamp.from(Instant.now());
         jdbc.update(
-                "UPDATE " + table + " SET image_data = ?, image_content_type = ?, has_image = TRUE WHERE id = ?",
+                "UPDATE " + table + " SET image_data = ?, image_content_type = ?, has_image = TRUE, image_updated_at = ? WHERE id = ?",
                 image.data(),
                 image.contentType(),
+                now,
                 id
         );
+    }
+
+    /** Cache-busting query for media URLs so browsers refetch after replace. */
+    public static String mediaUrl(String path, Instant imageUpdatedAt) {
+        long v = imageUpdatedAt != null ? imageUpdatedAt.toEpochMilli() : 0L;
+        return path + "?v=" + v;
     }
 
     private StoredImage load(String table, long id) {

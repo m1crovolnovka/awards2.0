@@ -81,6 +81,7 @@ export async function fetchImageObjectUrl(path: string | null | undefined): Prom
   const token = getToken();
   try {
     const res = await fetch(resolveUrl(path), {
+      cache: 'no-store',
       headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
     if (!res.ok) return null;

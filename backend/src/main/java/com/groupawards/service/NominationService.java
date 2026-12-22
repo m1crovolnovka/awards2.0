@@ -15,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.time.Instant;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -231,9 +232,11 @@ public class NominationService {
         if (stored == null) {
             return;
         }
+        Instant touched = Instant.now();
         imageStorageService.saveNominationImage(nomination.getId(), stored);
         nomination.setImageContentType(stored.contentType());
         nomination.setHasImage(true);
+        nomination.setImageUpdatedAt(touched);
         nominationRepository.save(nomination);
     }
 
@@ -243,7 +246,11 @@ public class NominationService {
                 .map(nom -> new NomineeBrief(
                         nom.getId(),
                         nom.getName(),
-                        nom.isHasImage() ? "/api/media/nominees/" + nom.getId() + "/image" : null
+                        nom.isHasImage()
+                                ? ImageStorageService.mediaUrl(
+                                        "/api/media/nominees/" + nom.getId() + "/image",
+                                        nom.getImageUpdatedAt())
+                                : null
                 ))
                 .toList();
 
@@ -257,7 +264,11 @@ public class NominationService {
                 n.getId(),
                 n.getTitle(),
                 n.getDescription(),
-                n.isHasImage() ? "/api/media/nominations/" + n.getId() + "/image" : null,
+                n.isHasImage()
+                        ? ImageStorageService.mediaUrl(
+                                "/api/media/nominations/" + n.getId() + "/image",
+                                n.getImageUpdatedAt())
+                        : null,
                 n.getCreatedAt(),
                 nominees,
                 myVoteNomineeId,

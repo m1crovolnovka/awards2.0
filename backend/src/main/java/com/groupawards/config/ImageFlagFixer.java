@@ -22,8 +22,10 @@ public class ImageFlagFixer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         try {
-            ensureColumn("nominations");
-            ensureColumn("nominees");
+            ensureHasImage("nominations");
+            ensureHasImage("nominees");
+            ensureImageUpdatedAt("nominations");
+            ensureImageUpdatedAt("nominees");
             int noms = jdbc.update(
                     "UPDATE nominations SET has_image = TRUE WHERE image_data IS NOT NULL AND has_image = FALSE"
             );
@@ -38,23 +40,41 @@ public class ImageFlagFixer implements CommandLineRunner {
         }
     }
 
-    private void ensureColumn(String table) {
-        Boolean exists = jdbc.query(
-                """
-                SELECT EXISTS (
-                  SELECT 1 FROM information_schema.columns
-                  WHERE table_schema = 'public' AND table_name = ? AND column_name = 'has_image'
-                )
-                """,
-                rs -> rs.next() && rs.getBoolean(1),
-                table
-        );
-        if (Boolean.TRUE.equals(exists)) {
+    private void ensureHasImage(String table) {
+        if (columnExists(table, "has_image")) {
             return;
         }
         log.info("Adding {}.has_image", table);
         jdbc.execute(
                 "ALTER TABLE " + table + " ADD COLUMN IF NOT EXISTS has_image BOOLEAN NOT NULL DEFAULT FALSE"
         );
+    }
+
+    private void ensureImageUpdatedAt(String table) {
+        if (columnExists(table, "image_updated_at")) {
+            return;
+        }
+        log.info("Adding {}.image_updated_at", table);
+        jdbc.execute(
+                "ALTER TABLE " + table + " ADD COLUMN IF NOT EXISTS image_updated_at TIMESTAMPTZ"
+        );
+        jdbc.update(
+                "UPDATE " + table + " SET image_updated_at = COALESCE(created_at, NOW()) WHERE has_image = TRUE AND image_updated_at IS NULL"
+        );
+    }
+
+    private boolean columnExists(String table, String column) {
+        Boolean exists = jdbc.query(
+                """
+                SELECT EXISTS (
+                  SELECT 1 FROM information_schema.columns
+                  WHERE table_schema = 'public' AND table_name = ? AND column_name = ?
+                )
+                """,
+                rs -> rs.next() && rs.getBoolean(1),
+                table,
+                column
+        );
+        return Boolean.TRUE.equals(exists);
     }
 }

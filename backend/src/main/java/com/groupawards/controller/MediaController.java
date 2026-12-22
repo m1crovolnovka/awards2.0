@@ -33,7 +33,7 @@ public class MediaController {
     private static ResponseEntity<byte[]> imageResponse(ImageStorageService.StoredImage image) {
         String type = image.contentType() != null ? image.contentType() : "image/jpeg";
         return ResponseEntity.ok()
-                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=3600")
+                .header(HttpHeaders.CACHE_CONTROL, "private, no-cache")
                 .contentType(MediaType.parseMediaType(type))
                 .body(image.data());
     }
