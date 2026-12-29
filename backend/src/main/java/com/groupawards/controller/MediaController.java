@@ -32,8 +32,9 @@ public class MediaController {
 
     private static ResponseEntity<byte[]> imageResponse(ImageStorageService.StoredImage image) {
         String type = image.contentType() != null ? image.contentType() : "image/jpeg";
+        // Long cache is safe: clients request /image?v=<imageUpdatedAtEpoch>
         return ResponseEntity.ok()
-                .header(HttpHeaders.CACHE_CONTROL, "private, no-cache")
+                .header(HttpHeaders.CACHE_CONTROL, "private, max-age=31536000, immutable")
                 .contentType(MediaType.parseMediaType(type))
                 .body(image.data());
     }

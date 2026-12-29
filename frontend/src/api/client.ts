@@ -75,23 +75,6 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return res.blob() as Promise<T>;
 }
 
-/** Fetch protected image as object URL */
-export async function fetchImageObjectUrl(path: string | null | undefined): Promise<string | null> {
-  if (!path) return null;
-  const token = getToken();
-  try {
-    const res = await fetch(resolveUrl(path), {
-      cache: 'no-store',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-    if (!res.ok) return null;
-    const blob = await res.blob();
-    return URL.createObjectURL(blob);
-  } catch {
-    return null;
-  }
-}
-
 export async function downloadBlob(path: string, filename: string) {
   const blob = await api<Blob>(path);
   const url = URL.createObjectURL(blob as Blob);

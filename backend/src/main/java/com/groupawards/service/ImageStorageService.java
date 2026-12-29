@@ -32,7 +32,7 @@ import java.util.Iterator;
 @RequiredArgsConstructor
 public class ImageStorageService {
 
-    private static final int MAX_SIDE = 1600;
+    private static final int MAX_SIDE = 1200;
     private static final float JPEG_QUALITY = 0.82f;
     private static final int MAX_FALLBACK_BYTES = 1_500_000;
 

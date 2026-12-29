@@ -7,6 +7,7 @@ import { MobileTopBar } from '../components/MobileTopBar';
 import { NominationThemeIcon } from '../components/f1/ThemeIcons';
 import { ConfettiBurst } from '../components/fx/ConfettiBurst';
 import { Modal } from '../components/ui/Modal';
+import { prefetchImages } from '../api/imageCache';
 import { CountdownTimer } from '../components/CountdownTimer';
 import { SoonScreen } from '../components/SoonScreen';
 import { useAuth } from '../hooks/AuthContext';
@@ -42,6 +43,7 @@ export function NominationPage() {
         setShowSuccess(false);
         const idx = list.findIndex((x) => x.id === nominationId);
         setIconIndex(idx >= 0 ? idx : 0);
+        prefetchImages([n.imageUrl, ...n.nominees.map((x) => x.imageUrl)]);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Ошибка');
       }
@@ -125,7 +127,12 @@ export function NominationPage() {
                 <div className="nomination-banner-media">
                   <div className="nomination-banner-art">
                     {item.imageUrl ? (
-                      <AuthImage src={item.imageUrl} alt={item.title} className="nomination-banner-img" />
+                      <AuthImage
+                        src={item.imageUrl}
+                        alt={item.title}
+                        className="nomination-banner-img"
+                        priority
+                      />
                     ) : (
                       <div className="nom-media-fallback">
                         <NominationThemeIcon index={iconIndex} className="theme-icon theme-icon-lg" />

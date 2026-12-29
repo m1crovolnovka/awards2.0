@@ -380,6 +380,30 @@ a.brand-home-link {
   background: linear-gradient(135deg, #29345f, #171e3d);
 }
 
+.auth-image-skeleton {
+  background: linear-gradient(110deg, #1a2344 25%, #2a3560 45%, #1a2344 65%);
+  background-size: 200% 100%;
+  animation: auth-skel 1.1s ease-in-out infinite;
+}
+
+@keyframes auth-skel {
+  0% {
+    background-position: 100% 0;
+  }
+  100% {
+    background-position: -100% 0;
+  }
+}
+
+.auth-image {
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.auth-image-ready {
+  opacity: 1;
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;

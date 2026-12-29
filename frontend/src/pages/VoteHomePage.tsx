@@ -10,6 +10,7 @@ import { EasterEggs } from '../components/fx/EasterEggs';
 import { SpeedStripe } from '../components/fx/ConfettiBurst';
 import { useAuth } from '../hooks/AuthContext';
 import type { NominationCard, VotingStatus } from '../types';
+import { prefetchImages } from '../api/imageCache';
 import { CountdownTimer } from '../components/CountdownTimer';
 import { SoonScreen } from '../components/SoonScreen';
 
@@ -37,6 +38,11 @@ export function VoteHomePage() {
         const [noms, st] = await Promise.all([api.listNominations(), api.getVotingStatus()]);
         setItems(noms);
         setStatus(st);
+        // Warm covers + nominee photos so nomination pages open instantly
+        prefetchImages([
+          ...noms.map((n) => n.imageUrl),
+          ...noms.flatMap((n) => n.nominees.map((x) => x.imageUrl)),
+        ]);
       } catch (e) {
         setError(e instanceof Error ? e.message : 'Ошибка загрузки');
       }
@@ -104,7 +110,12 @@ export function VoteHomePage() {
             >
               <motion.div className="nom-media-cover" layoutId={`nom-icon-${n.id}`}>
                 {n.imageUrl ? (
-                  <AuthImage src={n.imageUrl} alt={n.title} className="nom-media-img" />
+                  <AuthImage
+                    src={n.imageUrl}
+                    alt={n.title}
+                    className="nom-media-img"
+                    priority={i < 3}
+                  />
                 ) : (
                   <div className="nom-media-fallback">
                     <NominationThemeIcon index={i} className="theme-icon theme-icon-lg" />
